@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>余烬：死寂防线 · 十年后</title>
-<meta name="description" content="《余烬：死寂防线》终局撤离十年后的拾荒生存衍生作：回访旧战场，搜刮物资，避开听声而来的尸群，把药和电带回据点。">
+<title>余烬2：残响十年</title>
+<meta name="description" content="《余烬2：残响十年》：《余烬：死寂防线》终局撤离十年后的续作。灰烬病毒/变异狂犬病毒余波未平，林晚无线电指挥拾荒小队回访四处旧战场，搜刮物资、恢复旧电台与电闸。">
 <meta name="theme-color" content="#0c1011">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="余烬·十年后">
+<meta name="apple-mobile-web-app-title" content="余烬2·残响十年">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -180,16 +180,17 @@
   <!-- 开局 / 角色选择 -->
   <div class="panel show" id="pStart">
     <div class="card">
-      <h1>余烬：死寂防线 · 十年后</h1>
-      <div class="en">EMBER: DEAD DEFENSE — TEN YEARS AFTER</div>
-      <p>十年前，五个人从跨海大桥赶上最后一班撤离。<span class="acc">灰烬病毒没有消失，旧城区的信号断了十年。</span>
-         林晚在幸存者据点重建了无线电调度网：据点缺药、缺电。拾荒小队要回访旧战场——死寂街区、地下铁入口、废弃商场、断桥旧址——
-         搜刮物资、恢复旧电闸，把东西带回据点。<br>
+      <h1>余烬2：残响十年</h1>
+      <div class="en">EMBER 2: ECHOES OF A DECADE</div>
+      <p>十年前，<span class="acc">灰烬病毒（变异狂犬病毒）</span>撕开旧城区，五人小队从跨海大桥、天台撤离点赶上最后一班接应，
+         林晚在无线电里一路指挥到信号断掉。<br>
+         十年后旧城区断联，幸存者据点缺药、缺电。林晚重建了调度网，派拾荒小队回访四处旧战场——
+         <span class="acc">死寂街区、地下铁入口、废弃商场、断桥旧址</span>——搜刮物资，恢复旧电台与电闸，把东西带回去。<br>
          这里没有波次防守，也没有英雄。放轻脚步，别开太久的手电，尸群会循着声音过来。</p>
-      <div class="sec-t">选择出战者 · 10 人</div>
+      <div class="sec-t">选择出战者 · 10 人 <span style="font-size:10px;color:#8b958e;letter-spacing:0">｜ 林晚 · 无线电调度 NPC</span></div>
       <div class="grid" id="rosterGrid"></div>
       <div class="row">
-        <button class="ab" id="bStart">进入旧城区 ▸</button>
+        <button class="ab" id="bStart">回访旧城区 ▸</button>
         <span style="font-size:11px;color:#8b958e">首次点击进入会尝试全屏并锁定横屏 · 建议横握手机</span>
       </div>
     </div>
@@ -200,7 +201,7 @@
     <a class="home" href="https://slildisn.github.io/">← 返回 CYRENE 主站</a>
     <div class="card">
       <h1>暂停 · 调度台</h1>
-      <div class="en">RADIO DISPATCH / SETTINGS</div>
+      <div class="en">RADIO DISPATCH / 林晚调度台</div>
       <p id="pauseSummary"></p>
       <div class="sec-t">存档导出 / 导入</div>
       <div class="save-row">
@@ -290,8 +291,27 @@ const ROSTER = [
 ];
 function mods(){ return ROSTER.find(r=>r.id===state.charId)?.mods || {}; }
 
+// 林晚：无线电调度 NPC（不可选，只做叙事/播报）；所有广播由此角色发出
+const DISPATCH = {
+  id:"linwan", name:"林晚", role:"无线电调度（NPC，不可选）",
+  desc:"十年前在跨海大桥/天台撤离中指挥五人小队；如今在据点重建调度网，据点缺药缺电，派拾荒小队回访旧战场、恢复旧电台与电闸。"
+};
+
 // ===================== 地图与物件 =====================
 const TS = 44, MW = 44, MH = 28;
+
+// 四处回访地点（前作旧战场）：只做区域判定/HUD 播报，地图本体仍由种子重建
+const LANDMARKS = [
+  { id:"street",  label:"死寂街区",   x:16*TS, y:14*TS, hint:"十年前守过的那条街，路面还留着弹痕。" },
+  { id:"subway",  label:"地下铁入口", x:8*TS,  y:12*TS, hint:"台阶下黑得看不见底，先别急着下去。" },
+  { id:"mall",    label:"废弃商场",   x:30*TS, y:13*TS, hint:"货架早被翻空了，配电箱也许还能用。" },
+  { id:"bridge",  label:"断桥旧址",   x:39*TS, y:9*TS,  hint:"撤离圈和直升机残骸都在这儿，桥断了十年。" }
+];
+// 恢复目标：旧电台 / 旧电闸（轻量交互，不卡主流程）
+const RESTORE = [
+  { id:"radio",   kind:"radio",   label:"旧电台", x:6*TS,  y:11*TS },
+  { id:"breaker", kind:"breaker", label:"旧电闸", x:35*TS, y:18*TS }
+];
 const T = { FLOOR:0, WALL:1, WATER:2, WEED:3, RUBBLE:4, SAFE:5, ROAD:6 };
 let tiles, containers, doors, barricades, safehouse, decor, zombies, noises, drops;
 let solid = new Uint8Array(MW*MH);  // 静态阻挡查表，避免每帧线性 find
@@ -309,7 +329,7 @@ function freshState(charId){
     visited:["死寂街区"], baseSupplies:0, safeUses:2,
     player:{ x:0,y:0, hp:100, hunger:100, thirst:100, fatigue:0, pain:0,
       inv:[null,null,null,null], flash:false, battery:100, crouch:false, run:false, dir:0 },
-    looted:[], doors:[], barricades:[], dropped:[]
+    looted:[], doors:[], barricades:[], dropped:[], restored:[]
   };
 }
 function tileAt(x,y){
@@ -350,6 +370,7 @@ function addBarricade(tx,ty){ barricades.push({ tx,ty,x:tx*TS+TS/2,y:ty*TS+TS/2,
 
 function buildMap(){
   srand(state.seed);
+  if(!Array.isArray(state.restored)) state.restored=[];   // 兼容旧 v1 存档
   // 白骁等职业的额外轻物资位：存档载入后也要补齐
   const slots = 4 + (mods().slots||0);
   while(state.player.inv.length < slots) state.player.inv.push(null);
@@ -382,10 +403,13 @@ function buildMap(){
   safehouse = { x:3.5*TS, y:15*TS, uses:state.safeUses };
   // 右侧前作遗迹：断桥旧址 / 撤离圈 / 直升机残骸
   fill(37,6,41,11,T.RUBBLE);
-  decor.push({ kind:"ring", x:34*TS, y:14*TS, r:64 });
-  decor.push({ kind:"wreck", x:40*TS, y:3*TS });
-  decor.push({ kind:"radio", x:6*TS, y:11*TS });
-  decor.push({ kind:"sign",  x:23*TS, y:12*TS });
+  decor.push({ kind:"ring", x:34*TS, y:14*TS, r:64, label:"锈蚀撤离圈" });
+  decor.push({ kind:"wreck", x:40*TS, y:3*TS, label:"直升机残骸" });
+  decor.push({ kind:"boat",  x:42*TS, y:16*TS, label:"接应船残骸" });
+  decor.push({ kind:"subway",x:LANDMARKS[1].x, y:LANDMARKS[1].y, label:"地下铁入口" });
+  decor.push({ kind:"mall",  x:LANDMARKS[2].x, y:LANDMARKS[2].y, label:"废弃商场" });
+  decor.push({ kind:"sign",  x:23*TS, y:12*TS, label:"旧路牌" });
+  RESTORE.forEach(o=>decor.push({ ...o, restore:true, restored:state.restored.includes(o.id) }));
   // 十年植被 / 积水 / 弹痕（种子固定）
   for(let i=0;i<90;i++){
     const x=ri(0,MW-1), y=ri(0,MH-1);
@@ -501,6 +525,7 @@ function nearestInteractive(){
   drops.forEach((d,i)=>{ const dd=dist(p.x,p.y,d.x,d.y); if(dd<bd){bd=dd;best={type:"pick",o:d,i};} });
   doors.forEach(o=>{ const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"door",o};} });
   barricades.forEach(o=>{ const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"push",o};} });
+  decor.forEach(o=>{ if(!o.restore||o.restored) return; const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"restore",o};} });
   const sd = dist(p.x,p.y,safehouse.x,safehouse.y);
   if(sd<bd){ bd=sd; best={type:"safe",o:safehouse}; }
   return best;
@@ -513,6 +538,7 @@ function startInteract(){
   if(t.type==="loot") dur *= (m.scavenge||1);
   if(t.type==="door" && !t.o.open) dur *= (m.breach||1);
   if(t.type==="push") dur *= (m.barricade||1);
+  if(t.type==="restore") dur = 1.8*(m.repair||m.hack||1);   // 陆鸣/小凯更快
   act = { ...t, t:0, dur };
   if(t.type==="loot") noise(state.player.x,state.player.y,90,"搜刮");
   if(t.type==="push") noise(state.player.x,state.player.y,120,"推家具");
@@ -549,6 +575,12 @@ function finishInteract(){
       radio("<b>林晚：</b>路障挪开了，动静不小，注意听周围。");
     }
     noise(p.x,p.y,150,"推家具");
+  } else if(a.type==="restore"){
+    const o=a.o; o.restored=true;
+    if(!state.restored.includes(o.id)) state.restored.push(o.id);
+    state.baseSupplies++;
+    noise(p.x,p.y,110,"通电");
+    radio(`<b>林晚：</b>${o.label}接上了，据点这边收到信号。已恢复 ${state.restored.length}/${RESTORE.length} 处，还缺药和电。`);
   } else if(a.type==="safe"){
     if(safehouse.uses<=0){ radio("<b>林晚：</b>这处安全屋已经用尽，别再折返了。"); return; }
     safehouse.uses--; state.safeUses=safehouse.uses;
@@ -606,6 +638,7 @@ function validate(obj){
   if(!p || !Array.isArray(p.inv) || typeof p.hp!=="number") return "角色状态结构损坏";
   if(!Array.isArray(obj.looted)||!Array.isArray(obj.doors)||!Array.isArray(obj.barricades)) return "地图状态结构损坏";
   if(!ROSTER.some(r=>r.id===obj.charId)) return "角色 id 未知";
+  if(obj.restored!==undefined && !Array.isArray(obj.restored)) return "恢复点状态结构损坏";
   return null;
 }
 function applySave(obj){
@@ -636,7 +669,7 @@ function fallbackCopy(v){
 function doDownload(){
   const s=serialize(), blob=new Blob([JSON.stringify(s,null,2)],{type:"application/json"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
-  a.download=`ember-after10-${new Date().toISOString().slice(0,10)}.json`;
+  a.download=`ember2-echo-${new Date().toISOString().slice(0,10)}.json`;
   document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
   msg("已下载 .json 存档文件","ok");
 }
@@ -708,7 +741,15 @@ function movePlayer(dt){
     if(rnd()<dt*0.7) noise(p.x,p.y,70*(m.noise||1),"手电");
   }
   if(p.hp<=0) die();
-  // 自动拾取提示不用；交互提示刷新
+  // 回访地点首次进入播报（visited 去重，存档已有字段）
+  for(const L of LANDMARKS){
+    if(state.visited.includes(L.label)) continue;
+    if(dist(p.x,p.y,L.x,L.y)<110){
+      state.visited.push(L.label);
+      radio(`<b>林晚：</b>到达${L.label}。${L.hint}`);
+      saveLocal();
+    }
+  }
   updateInteractHint();
 }
 function updateInteractHint(){
@@ -716,7 +757,7 @@ function updateInteractHint(){
   if(!t || act){ e.classList.remove("on"); return; }
   const label = t.type==="loot" ? "搜刮容器" : t.type==="pick" ? `拾取 ${ITEMS[t.o.item].nm}`
     : t.type==="door" ? (t.o.open?"关门":"开门") : t.type==="push" ? "推开路障"
-    : `安全屋休整（剩 ${safehouse.uses} 次）`;
+    : t.type==="restore" ? `恢复${t.o.label}` : `安全屋休整（剩 ${safehouse.uses} 次）`;
   e.textContent=`▸ ${label}`; e.classList.add("on");
 }
 function updateZombies(dt){
@@ -790,7 +831,7 @@ function die(){
   if(dead) return;
   dead=true; paused=true;
   try{ localStorage.removeItem(SAVE_KEY); }catch(_){}
-  $("deadText").innerHTML=`拾荒者倒在十年后的旧街区。林晚的调度网里，这条信号被划掉了。<br>
+  $("deadText").innerHTML=`拾荒者倒在这片十年后的旧战场。林晚的调度网里，这条信号被划掉了。<br>
     存活 <b>${Math.floor(gameTime)}</b> 秒 · 搜刮 <b>${state.looted.length}</b> 处 · 带回据点物资 <b>${state.baseSupplies}</b> 件。<br>
     <span class="acc">硬核删档：本地存档已清除。</span>`;
   showPanel("pDead");
@@ -835,7 +876,34 @@ function draw(){
       ctx.fillStyle="rgba(200,80,50,.25)"; ctx.fillRect(s.x-24,s.y-10,12,6);
     } else if(d.kind==="radio"){
       ctx.fillStyle="#4a4638"; ctx.fillRect(s.x-8,s.y-14,16,20);
-      ctx.strokeStyle="#8b8a72"; ctx.beginPath(); ctx.moveTo(s.x,s.y-14); ctx.lineTo(s.x+6,s.y-34); ctx.stroke();
+      ctx.strokeStyle=d.restored?"rgba(127,212,75,.9)":"#8b8a72"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(s.x,s.y-14); ctx.lineTo(s.x+6,s.y-34); ctx.stroke();
+      if(d.restored){ ctx.strokeStyle="rgba(127,212,75,.5)"; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.arc(s.x+6,s.y-34,9,-0.8,0.8); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s.x+6,s.y-34,16,-0.8,0.8); ctx.stroke(); }
+      else { ctx.fillStyle="rgba(217,169,79,.7)"; ctx.fillRect(s.x-4,s.y-8,8,4); }
+    } else if(d.kind==="breaker"){
+      ctx.fillStyle=d.restored?"#3c5a3a":"#4b4436"; ctx.fillRect(s.x-12,s.y-16,24,26);
+      ctx.strokeStyle=d.restored?"rgba(127,212,75,.85)":"rgba(217,169,79,.65)"; ctx.lineWidth=2;
+      ctx.strokeRect(s.x-12,s.y-16,24,26);
+      ctx.fillStyle=d.restored?"#7fd44b":"#d9a94f"; ctx.fillRect(s.x-4,s.y-10,8,4);
+    } else if(d.kind==="boat"){
+      ctx.fillStyle="#3c403a"; ctx.beginPath(); ctx.ellipse(s.x,s.y,46,16,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle="rgba(160,90,60,.55)"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.arc(s.x,s.y,46,Math.PI,0); ctx.stroke();
+      ctx.fillStyle="#26302e"; ctx.fillRect(s.x-20,s.y-8,40,9);
+      ctx.strokeStyle="rgba(120,130,115,.7)"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(s.x+6,s.y-6); ctx.lineTo(s.x+12,s.y-40); ctx.stroke();
+    } else if(d.kind==="subway"){
+      ctx.fillStyle="#202522"; ctx.fillRect(s.x-30,s.y-6,60,26);
+      ctx.fillStyle="#4a4b40"; ctx.fillRect(s.x-34,s.y-18,68,10);
+      for(let i=0;i<3;i++){ ctx.fillStyle="rgba(0,0,0,.35)"; ctx.fillRect(s.x-24,s.y+2+i*6,48,3); }
+      ctx.fillStyle="rgba(217,169,79,.55)"; ctx.fillRect(s.x-20,s.y-16,40,3);
+    } else if(d.kind==="mall"){
+      ctx.fillStyle="#383a34"; ctx.fillRect(s.x-38,s.y-26,76,20);
+      ctx.fillStyle="#20241f"; ctx.fillRect(s.x-30,s.y-4,60,22);
+      ctx.strokeStyle="rgba(217,169,79,.4)"; ctx.lineWidth=1.5; ctx.strokeRect(s.x-38,s.y-26,76,20);
+      ctx.fillStyle="rgba(110,170,180,.18)"; ctx.fillRect(s.x-26,s.y-2,22,18); ctx.fillRect(s.x+4,s.y-2,22,18);
     } else if(d.kind==="sign"){
       ctx.fillStyle="#4a4335"; ctx.fillRect(s.x-3,s.y-20,6,26);
       ctx.fillStyle="#6a6250"; ctx.fillRect(s.x-18,s.y-30,36,12);
@@ -930,9 +998,11 @@ function updateHUD(){
   set("sFat",100-p.fatigue); set("sPain",100-p.pain);
   const w=p.inv.reduce((s,it)=>s+(it?ITEMS[it].w:0),0), cap=4.2*(mods().carry||1);
   const nz=noises.reduce((m,n)=>Math.max(m,n.r),0);
+  const near = LANDMARKS.find(L=>L.label===state.visited[state.visited.length-1]) || LANDMARKS[0];
   $("info").innerHTML=`第 <b>${Math.floor(gameTime/60)+1}</b> 日 · <b>${String(Math.floor(gameTime%60)).padStart(2,"0")}</b>s<br>
     负重 <b>${w.toFixed(1)}</b>/${cap.toFixed(1)} · 电量 <b>${Math.round(p.battery)}%</b><br>
-    <span class="nz">噪音 ${Math.round(nz)}m</span> · 尸群 ${zombies.filter(z=>z.state==="chase").length} 追击`;
+    <span class="nz">噪音 ${Math.round(nz)}m</span> · 尸群 ${zombies.filter(z=>z.state==="chase").length} 追击<br>
+    回访 <b>${near.label}</b> · 电台/电闸 <b>${(state.restored||[]).length}/${RESTORE.length}</b>`;
   if(act){ $("prog").style.display="block"; $("prog").firstElementChild.style.width=clamp(act.t/act.dur*100,0,100)+"%"; }
   else $("prog").style.display="none";
 }
@@ -1046,7 +1116,8 @@ window.__EMBER_TEST__ = {
   get state(){ return state; }, get zombies(){ return zombies; }, get noises(){ return noises; },
   get paused(){ return paused; }, get dead(){ return dead; }, get started(){ return started; },
   get containers(){ return containers; }, get doors(){ return doors; }, get drops(){ return drops; },
-  get safehouse(){ return safehouse; }, ROSTER, ITEMS,
+  get safehouse(){ return safehouse; }, ROSTER, ITEMS, DISPATCH, LANDMARKS, RESTORE,
+  get decor(){ return decor||[]; },
   serialize, validate, importText, applySave, saveLocal, noise, startInteract, finishInteract,
   get mods(){ return mods(); }, get gameTime(){ return gameTime; },
   get act(){ return act; }, get stick(){ return stick; }, nearestInteractive, rectSolid,
