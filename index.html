@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>余烬：死寂防线 · 十年后</title>
+<meta name="description" content="《余烬：死寂防线》终局撤离十年后的拾荒生存衍生作：回访旧战场，搜刮物资，避开听声而来的尸群，把药和电带回据点。">
+<meta name="theme-color" content="#0c1011">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="余烬·十年后">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{ --ink:#d9ded9; --dim:#8b958e; --line:rgba(150,170,160,.26); --panel:rgba(10,15,16,.86);
+    --amber:#d9a94f; --green:#7fd44b; --red:#d24a3a; }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ width:100%; height:100%; overflow:hidden; background:#07090a; color:var(--ink);
+    font-family:"Helvetica Neue",Arial,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+    touch-action:none; overscroll-behavior:none; }
+  html,body,button,input,textarea{ outline:none; -webkit-touch-callout:none; }
+  ::-webkit-scrollbar{ width:0; height:0; }
+  #cv{ position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #vignette{ position:fixed; inset:0; z-index:5; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.55) 100%); }
+  #hud{ position:fixed; inset:0; z-index:10; pointer-events:none; }
+  #hud button,#hud a,#hud .clickable,#stick,.slot{ pointer-events:auto; }
+  .btn{ display:flex; align-items:center; justify-content:center; width:52px; height:52px;
+    border-radius:50%; border:1px solid var(--line); background:rgba(12,17,18,.72);
+    color:var(--ink); font:inherit; font-size:11px; letter-spacing:.5px; padding:0; }
+  .btn:active,.btn.on{ background:rgba(217,169,79,.85); color:#0b0d0c; border-color:rgba(217,169,79,.9); }
+  .btn svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8;
+    stroke-linecap:round; stroke-linejoin:round; }
+  /* 左上：五条生存状态（细条，不挡视野） */
+  #stats{ position:absolute; left:calc(env(safe-area-inset-left,0px) + 14px);
+    top:calc(env(safe-area-inset-top,0px) + 12px); width:152px; display:flex; flex-direction:column; gap:5px; }
+  .stat{ display:flex; align-items:center; gap:6px; font-size:10px; color:var(--dim); letter-spacing:.5px; }
+  .stat .lb{ flex:0 0 26px; }
+  .stat .bar{ flex:1; height:5px; border-radius:3px; background:rgba(0,0,0,.6);
+    border:1px solid rgba(0,0,0,.5); overflow:hidden; }
+  .stat .fi{ height:100%; width:100%; border-radius:2px; transition:width .2s; }
+  #sHP .fi{ background:linear-gradient(90deg,#8a3327,#d8573f); }
+  #sFood .fi{ background:linear-gradient(90deg,#6b5a20,#d9a94f); }
+  #sWater .fi{ background:linear-gradient(90deg,#2c5a68,#6fb9cf); }
+  #sFat .fi{ background:linear-gradient(90deg,#4a4a70,#8f8fc4); }
+  #sPain .fi{ background:linear-gradient(90deg,#7a3a3a,#e07a6a); }
+  /* 顶部：林晚无线电广播 */
+  #radio{ position:absolute; left:50%; top:calc(env(safe-area-inset-top,0px) + 10px);
+    transform:translateX(-50%); max-width:min(56%,520px); text-align:center; font-size:11.5px;
+    line-height:1.5; color:#cfe0d8; letter-spacing:.4px; background:rgba(8,13,14,.72);
+    border:1px solid var(--line); border-radius:4px; padding:5px 12px; opacity:0;
+    transition:opacity .4s; }
+  #radio.on{ opacity:1; }
+  #radio b{ color:var(--amber); font-weight:600; }
+  /* 顶部右：区域/时间/噪音 */
+  #info{ position:absolute; right:calc(env(safe-area-inset-right,0px) + 14px);
+    top:calc(env(safe-area-inset-top,0px) + 12px); text-align:right; font-size:11px;
+    color:var(--dim); line-height:1.55; letter-spacing:.5px; text-shadow:0 1px 3px #000; }
+  #info b{ color:var(--ink); font-variant-numeric:tabular-nums; }
+  #info .nz{ color:var(--amber); }
+  /* 左下摇杆 */
+  #stick{ position:absolute; left:calc(env(safe-area-inset-left,0px) + 18px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 22px); width:112px; height:112px;
+    border-radius:50%; border:1px solid rgba(180,200,190,.3); background:rgba(10,15,16,.35); }
+  #knob{ position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px 0 0 -23px;
+    border-radius:50%; background:rgba(190,205,196,.6); border:1px solid rgba(230,240,232,.5); }
+  /* 右下功能键：2x2 整齐网格，避开手势条与边缘 */
+  #acts{ position:absolute; right:calc(env(safe-area-inset-right,0px) + 22px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 48px); display:grid;
+    grid-template-columns:52px 52px; gap:10px; }
+  #acts .btn{ width:52px; height:52px; }
+  /* 底部中间：4 格背包 + 交互提示 */
+  #bag{ position:absolute; left:50%; transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 22px); display:flex; gap:8px; }
+  .slot{ width:52px; height:52px; border-radius:4px; border:1px solid var(--line);
+    background:rgba(10,15,16,.72); display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:2px; font-size:9.5px; color:var(--dim); }
+  .slot.full{ color:var(--ink); border-color:rgba(217,169,79,.55); }
+  .slot .ic{ font-size:17px; line-height:1; }
+  #interact{ position:absolute; left:50%; transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 84px); font-size:12px; color:#e7ddc6;
+    background:rgba(8,13,14,.78); border:1px solid var(--line); border-radius:4px;
+    padding:5px 12px; white-space:nowrap; opacity:0; transition:opacity .15s; }
+  #interact.on{ opacity:1; }
+  /* 交互读条 */
+  #prog{ position:absolute; left:50%; transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 116px); width:180px; height:6px;
+    border-radius:3px; background:rgba(0,0,0,.7); border:1px solid var(--line);
+    overflow:hidden; display:none; }
+  #prog i{ display:block; height:100%; width:0; background:linear-gradient(90deg,#8a6c22,#d9a94f); }
+  /* 面板：角色选择 / 暂停设置 / 死亡 / 开局 */
+  .panel{ position:absolute; inset:0; z-index:20; display:none; align-items:center; justify-content:center;
+    background:rgba(5,8,9,.94); pointer-events:auto; padding:calc(env(safe-area-inset-top,0px) + 14px)
+      calc(env(safe-area-inset-right,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 14px)
+      calc(env(safe-area-inset-left,0px) + 20px); }
+  .panel.show{ display:flex; }
+  .card{ width:min(900px,100%); max-height:100%; overflow-y:auto; background:rgba(12,17,18,.9);
+    border:1px solid var(--line); border-radius:6px; padding:18px 20px; }
+  .card h1{ font-size:21px; letter-spacing:3px; color:#e8e2cc; font-weight:600; }
+  .card .en{ font-size:11px; letter-spacing:2px; color:var(--dim); margin-top:3px; }
+  .card p{ font-size:12px; line-height:1.8; color:#aebbb4; margin:10px 0; }
+  .card .acc{ color:var(--amber); }
+  .grid{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:12px 0; }
+  .rc{ text-align:left; border:1px solid var(--line); border-radius:5px; background:rgba(16,22,22,.7);
+    color:var(--ink); font:inherit; padding:8px 9px; cursor:pointer; }
+  .rc.on{ border-color:var(--amber); background:rgba(90,66,24,.45); }
+  .rc .nm{ font-size:13px; font-weight:600; letter-spacing:1px; }
+  .rc .rl{ font-size:10px; color:var(--amber); margin:2px 0 4px; }
+  .rc .ds{ font-size:9.5px; line-height:1.5; color:#9eaaa2; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .ab{ pointer-events:auto; cursor:pointer; border:1px solid var(--amber); color:var(--amber);
+    background:rgba(217,169,79,.1); font:inherit; font-size:12.5px; letter-spacing:1px;
+    padding:9px 18px; border-radius:4px; }
+  .ab.ghost{ border-color:var(--line); color:var(--dim); background:transparent; }
+  .ab:active{ background:var(--amber); color:#0b0d0c; }
+  .home{ position:absolute; top:calc(env(safe-area-inset-top,0px) + 12px);
+    right:calc(env(safe-area-inset-right,0px) + 16px); font-size:11.5px; letter-spacing:1px;
+    color:#9fd0ff; text-decoration:none; border:1px solid rgba(159,208,255,.35);
+    background:rgba(6,10,14,.8); padding:7px 12px; border-radius:4px; }
+  /* 设置面板里的存档区 */
+  .sec-t{ font-size:12px; color:var(--amber); letter-spacing:1.5px; margin:14px 0 6px;
+    border-top:1px solid var(--line); padding-top:10px; }
+  .save-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  #saveCode{ width:100%; min-height:56px; resize:none; background:rgba(6,10,11,.8);
+    border:1px solid var(--line); border-radius:4px; color:#9fb6ab; font:11px/1.5 monospace;
+    padding:7px; word-break:break-all; }
+  #fileIn{ display:none; }
+  #msg{ font-size:11.5px; line-height:1.6; margin-top:8px; min-height:18px; color:#9fb6ab; }
+  #msg.ok{ color:#8fdc8a; } #msg.bad{ color:#e7887a; }
+  .hidden{ display:none !important; }
+  @media (max-height:520px){
+    .panel{ padding-top:calc(env(safe-area-inset-top,0px) + 8px);
+      padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px); }
+    .card{ padding:9px 14px; }
+    .card h1{ font-size:18px; letter-spacing:2px; }
+    .card .en{ font-size:10px; margin-top:1px; }
+    .card p{ font-size:10.5px; line-height:1.45; margin:5px 0; }
+    .sec-t{ font-size:11px; margin:6px 0 4px; padding-top:6px; }
+    .grid{ gap:5px; margin:6px 0; }
+    .rc{ padding:5px 6px; } .rc .nm{ font-size:12px; } .rc .rl{ font-size:9px; margin:1px 0 2px; }
+    .rc .ds{ font-size:8.6px; line-height:1.35; }
+    .row{ margin-top:6px; } .ab{ padding:6px 14px; font-size:12px; }
+    #acts{ bottom:calc(env(safe-area-inset-bottom,0px) + 42px); }
+    #stick{ width:96px; height:96px; bottom:calc(env(safe-area-inset-bottom,0px) + 16px); }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="vignette"></div>
+
+<div id="hud">
+  <div id="stats">
+    <div class="stat" id="sHP"><span class="lb">生命</span><div class="bar"><div class="fi"></div></div></div>
+    <div class="stat" id="sFood"><span class="lb">饥饿</span><div class="bar"><div class="fi"></div></div></div>
+    <div class="stat" id="sWater"><span class="lb">口渴</span><div class="bar"><div class="fi"></div></div></div>
+    <div class="stat" id="sFat"><span class="lb">疲劳</span><div class="bar"><div class="fi"></div></div></div>
+    <div class="stat" id="sPain"><span class="lb">疼痛</span><div class="bar"><div class="fi"></div></div></div>
+  </div>
+  <div id="radio"></div>
+  <div id="info"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="acts">
+    <button id="bInteract" class="btn" title="交互/搜刮" aria-label="交互">
+      <svg viewBox="0 0 24 24"><path d="M4 12h7m0 0V5m0 7v7m0-7h9"/><circle cx="19" cy="12" r="2"/></svg></button>
+    <button id="bFlash" class="btn" title="手电" aria-label="手电">
+      <svg viewBox="0 0 24 24"><path d="M4 8l7-3v14l-7-3z"/><path d="M14 8c3 1 3 7 0 8"/><path d="M17 6c5 2 5 10 0 12"/></svg></button>
+    <button id="bMove" class="btn" title="蹲走/跑动" aria-label="移动模式">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="5" r="2"/><path d="M8 9l3 4-2 4m2-4 4 2 2 5M8 9l-2 4"/></svg></button>
+    <button id="bMenu" class="btn" title="暂停/设置" aria-label="暂停">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+  <div id="bag"></div>
+  <div id="interact"></div>
+  <div id="prog"><i></i></div>
+
+  <!-- 开局 / 角色选择 -->
+  <div class="panel show" id="pStart">
+    <div class="card">
+      <h1>余烬：死寂防线 · 十年后</h1>
+      <div class="en">EMBER: DEAD DEFENSE — TEN YEARS AFTER</div>
+      <p>十年前，五个人从跨海大桥赶上最后一班撤离。<span class="acc">灰烬病毒没有消失，旧城区的信号断了十年。</span>
+         林晚在幸存者据点重建了无线电调度网：据点缺药、缺电。拾荒小队要回访旧战场——死寂街区、地下铁入口、废弃商场、断桥旧址——
+         搜刮物资、恢复旧电闸，把东西带回据点。<br>
+         这里没有波次防守，也没有英雄。放轻脚步，别开太久的手电，尸群会循着声音过来。</p>
+      <div class="sec-t">选择出战者 · 10 人</div>
+      <div class="grid" id="rosterGrid"></div>
+      <div class="row">
+        <button class="ab" id="bStart">进入旧城区 ▸</button>
+        <span style="font-size:11px;color:#8b958e">首次点击进入会尝试全屏并锁定横屏 · 建议横握手机</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 暂停 / 设置 / 存档 -->
+  <div class="panel" id="pPause">
+    <a class="home" href="https://slildisn.github.io/">← 返回 CYRENE 主站</a>
+    <div class="card">
+      <h1>暂停 · 调度台</h1>
+      <div class="en">RADIO DISPATCH / SETTINGS</div>
+      <p id="pauseSummary"></p>
+      <div class="sec-t">存档导出 / 导入</div>
+      <div class="save-row">
+        <button class="ab ghost" id="bExport">生成存档码</button>
+        <button class="ab ghost" id="bCopy">复制</button>
+        <button class="ab ghost" id="bDownload">下载 .json</button>
+        <button class="ab ghost" id="bFile">选择文件导入</button>
+        <button class="ab" id="bImport">粘贴码导入</button>
+        <input type="file" id="fileIn" accept=".json,application/json,text/plain">
+      </div>
+      <textarea id="saveCode" placeholder="存档码会显示在这里；导入时把存档码粘贴到此处再点「粘贴码导入」" spellcheck="false"></textarea>
+      <div id="msg"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="ab" id="bResume">继续行动 ▸</button>
+        <button class="ab ghost" id="bAbandon">放弃并删档重来</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 导入确认 -->
+  <div class="panel" id="pConfirm">
+    <div class="card">
+      <h1>存档校验通过</h1>
+      <p id="confirmInfo"></p>
+      <div class="row"><button class="ab" id="bConfirmGo">载入并继续 ▸</button>
+        <button class="ab ghost" id="bConfirmCancel">取消（保留当前档）</button></div>
+    </div>
+  </div>
+
+  <!-- 死亡 / 结算 -->
+  <div class="panel" id="pDead">
+    <div class="card">
+      <h1>信号中断</h1>
+      <div class="en">SIGNAL LOST</div>
+      <p id="deadText"></p>
+      <div class="row"><button class="ab" id="bRetry">删档重来 ▸</button>
+        <a class="ab ghost" href="https://slildisn.github.io/" style="text-decoration:none">返回 CYRENE 主站</a></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+// ===================== 基础工具 =====================
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const lerp = (a,b,t) => a + (b-a)*t;
+const dist = (a,b,c,d) => Math.hypot(a-c,b-d);
+let seed = 20261220;
+let rngState = seed;
+function srand(s){ rngState = s >>> 0 || 1; }
+function rnd(){ // xorshift32，保证同种子地图一致
+  let x = rngState;
+  x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+  rngState = x >>> 0;
+  return rngState / 4294967296;
+}
+const ri = (a,b) => a + Math.floor(rnd()*(b-a+1));
+function fnv(str){ let h = 0x811c9dc5; for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h,0x01000193); } return (h>>>0).toString(36); }
+function b64enc(str){ return btoa(unescape(encodeURIComponent(str))); }
+function b64dec(str){ return decodeURIComponent(escape(atob(str.replace(/\s/g,'')))); }
+
+// ===================== 角色配置（可配置对象，后续可加立绘/解锁） =====================
+const ROSTER = [
+  { id:"qinye",   name:"秦野", age:42, role:"突击队长（十年前）", color:"#42a5f5",
+    desc:"均衡，近战更稳，带队时噪音略低。", mods:{ melee:1.25, noise:0.92, carry:1.0, scavenge:1.0, speed:1.0, hp:1.0 } },
+  { id:"alin",    name:"阿琳", age:40, role:"战地护士（十年前）", color:"#ab47bc",
+    desc:"医疗强：医疗包效果翻倍，自身疼痛累积更慢。", mods:{ heal:2.0, pain:0.7, carry:1.0, scavenge:1.0, speed:1.0, hp:1.0 } },
+  { id:"laochen", name:"老陈", age:56, role:"重装老兵（十年前）", color:"#5c6bc0",
+    desc:"高血高负重，扛线更久，但脚步更重。", mods:{ hp:1.35, carry:1.4, noise:1.12, speed:0.93, scavenge:1.0 } },
+  { id:"xiaokai", name:"小凯", age:34, role:"极客黑客（十年前）", color:"#26c6da",
+    desc:"黑旧终端更快，交互读条缩短，降噪辅助。", mods:{ scavenge:0.65, hack:0.6, noise:0.85, carry:1.0, speed:1.0, hp:1.0 } },
+  { id:"suqing",  name:"苏晴", age:38, role:"冷面狙击手（十年前）", color:"#ff8a65",
+    desc:"视野更大，提前察觉静默者与扑跃者。", mods:{ vision:1.35, mark:1, carry:0.95, scavenge:1.0, speed:1.0, hp:1.0 } },
+  { id:"huoyan",  name:"霍岩", age:38, role:"工程爆破手", color:"#d07a3c",
+    desc:"旧消防/工程兵：破门快、路障耐久 +50%、重型负重 +1。", mods:{ breach:0.6, barricade:1.5, carry:1.25, noise:1.08, scavenge:1.0, speed:1.0, hp:1.0 } },
+  { id:"xiachan", name:"夏蝉", age:22, role:"声学侦察兵", color:"#66c2a5",
+    desc:"林晚的无线电学徒：诱饵引怪 5 秒、静默者预警、自身噪音 -30%。", mods:{ noise:0.7, lure:1, vision:1.15, carry:0.9, scavenge:1.0, speed:1.0, hp:1.0 } },
+  { id:"baixiao", name:"白骁", age:26, role:"游骑拾荒者", color:"#c0ca55",
+    desc:"秦野的徒弟：移速 +10%、搜刮读条 -40%、多 1 格轻物资位。", mods:{ speed:1.1, scavenge:0.6, slots:1, carry:1.0, noise:1.0, hp:1.0 } },
+  { id:"shenci",  name:"沈瓷", age:31, role:"防暴盾卫", color:"#8097b0",
+    desc:"老陈旧部：正面减伤、推击击退并打断扑跃者、窄道临时屏障。", mods:{ armor:0.65, push:1, hp:1.15, speed:0.96, scavenge:1.0, carry:1.1, noise:1.0 } },
+  { id:"luming",  name:"陆鸣", age:29, role:"机械后勤师", color:"#8d8d8d",
+    desc:"小凯搭档：修理快、可部署简易陷阱、制作净水、电池更耐用。", mods:{ repair:0.6, trap:1, battery:1.5, scavenge:0.9, carry:1.05, speed:1.0, hp:1.0 } }
+];
+function mods(){ return ROSTER.find(r=>r.id===state.charId)?.mods || {}; }
+
+// ===================== 地图与物件 =====================
+const TS = 44, MW = 44, MH = 28;
+const T = { FLOOR:0, WALL:1, WATER:2, WEED:3, RUBBLE:4, SAFE:5, ROAD:6 };
+let tiles, containers, doors, barricades, safehouse, decor, zombies, noises, drops;
+let solid = new Uint8Array(MW*MH);  // 静态阻挡查表，避免每帧线性 find
+const ITEMS = {
+  food:  { ic:"🥫", nm:"罐头",   w:0.8, use:"food" },
+  water: { ic:"💧", nm:"净水",   w:1.0, use:"water" },
+  med:   { ic:"✚",  nm:"医疗包", w:0.6, use:"med" },
+  part:  { ic:"⚙",  nm:"零件",   w:1.2, use:"part" },
+  batt:  { ic:"🔋", nm:"电池",   w:0.7, use:"batt" }
+};
+let state = null;
+function freshState(charId){
+  return {
+    version:1, ts:Date.now(), checksum:"", seed:20261220, charId,
+    visited:["死寂街区"], baseSupplies:0, safeUses:2,
+    player:{ x:0,y:0, hp:100, hunger:100, thirst:100, fatigue:0, pain:0,
+      inv:[null,null,null,null], flash:false, battery:100, crouch:false, run:false, dir:0 },
+    looted:[], doors:[], barricades:[], dropped:[]
+  };
+}
+function tileAt(x,y){
+  const tx = Math.floor(x/TS), ty = Math.floor(y/TS);
+  if(tx<0||ty<0||tx>=MW||ty>=MH) return T.WALL;
+  return tiles[ty*MW+tx];
+}
+function solidAt(tx,ty){ if(tx<0||ty<0||tx>=MW||ty>=MH) return true; return solid[ty*MW+tx]===1; }
+function refreshSolid(){
+  solid.fill(0);
+  for(let ty=0;ty<MH;ty++) for(let tx=0;tx<MW;tx++){
+    const t=tiles[ty*MW+tx];
+    if(t===T.WALL||t===T.RUBBLE) solid[ty*MW+tx]=1;
+  }
+  doors.forEach(d=>{ if(!d.open) solid[d.ty*MW+d.tx]=1; });
+  barricades.forEach(b=>{ solid[b.ty*MW+b.tx]=1; });
+  containers.forEach(c=>{ solid[c.ty*MW+c.tx]=1; });
+}
+function rectSolid(x,y,r){
+  const x0=Math.floor((x-r)/TS), x1=Math.floor((x+r)/TS);
+  const y0=Math.floor((y-r)/TS), y1=Math.floor((y+r)/TS);
+  for(let ty=y0;ty<=y1;ty++) for(let tx=x0;tx<=x1;tx++) if(solidAt(tx,ty)) return true;
+  return false;
+}
+function lineBlocked(x0,y0,x1,y1){
+  const n = Math.ceil(dist(x0,y0,x1,y1)/(TS*0.55));
+  for(let i=1;i<n;i++){
+    const t=i/n, x=lerp(x0,x1,t), y=lerp(y0,y1,t);
+    if(solidAt(Math.floor(x/TS),Math.floor(y/TS))) return true;
+  }
+  return false;
+}
+function setTile(tx,ty,v){ if(tx>=0&&ty>=0&&tx<MW&&ty<MH) tiles[ty*MW+tx]=v; }
+function fill(tx0,ty0,tx1,ty1,v){ for(let y=ty0;y<=ty1;y++) for(let x=tx0;x<=tx1;x++) setTile(x,y,v); }
+function addContainer(tx,ty,kind){ containers.push({ tx,ty,x:tx*TS+TS/2,y:ty*TS+TS/2,kind,looted:false }); }
+function addDoor(tx,ty){ doors.push({ tx,ty,x:tx*TS+TS/2,y:ty*TS+TS/2,open:false }); }
+function addBarricade(tx,ty){ barricades.push({ tx,ty,x:tx*TS+TS/2,y:ty*TS+TS/2,hp:3 }); }
+
+function buildMap(){
+  srand(state.seed);
+  // 白骁等职业的额外轻物资位：存档载入后也要补齐
+  const slots = 4 + (mods().slots||0);
+  while(state.player.inv.length < slots) state.player.inv.push(null);
+  tiles = new Uint8Array(MW*MH);
+  containers=[]; doors=[]; barricades=[]; decor=[]; zombies=[]; noises=[]; drops=[];
+  // 地面：街道纵贯中部（y=12..16），其余为破败地面
+  fill(0,0,MW-1,MH-1,T.FLOOR);
+  fill(0,12,MW-1,16,T.ROAD);
+  // 上方：公寓楼外壳（x=3..20, y=1..10），内部隔墙与门口
+  for(let x=3;x<=20;x++){ setTile(x,1,T.WALL); setTile(x,10,T.WALL); }
+  for(let y=1;y<=10;y++){ setTile(3,y,T.WALL); setTile(20,y,T.WALL); }
+  for(let y=2;y<=9;y++) setTile(11,y,T.WALL);          // 中间隔墙
+  setTile(11,5,T.FLOOR); addDoor(11,5);                  // 房间连通门
+  setTile(20,7,T.FLOOR); addDoor(20,7);                  // 公寓东门
+  setTile(9,10,T.FLOOR); addDoor(9,10);                  // 公寓南门（临街）
+  // 公寓内容器
+  [[5,3,"cabinet"],[7,8,"cabinet"],[14,3,"cabinet"],[17,7,"fridge"],[5,7,"cabinet"],[17,3,"cabinet"]]
+    .forEach(([x,y,k])=>addContainer(x,y,k));
+  [[6,5],[15,6],[8,4],[16,8]].forEach(([x,y])=>addBarricade(x,y));
+  // 下方：便利店（x=24..38, y=19..26）
+  for(let x=24;x<=38;x++){ setTile(x,19,T.WALL); setTile(x,26,T.WALL); }
+  for(let y=19;y<=26;y++){ setTile(24,y,T.WALL); setTile(38,y,T.WALL); }
+  setTile(31,19,T.FLOOR); addDoor(31,19);                 // 便利店北门（临街）
+  [[26,21],[28,21],[30,21],[32,21],[34,21],[36,21],
+   [26,24],[28,24],[30,24],[32,24],[34,24],[36,24]].forEach(([x,y])=>addContainer(x,y,"shelf"));
+  // 街角杂货（左侧）
+  [[2,20],[3,22],[5,24]].forEach(([x,y])=>addContainer(x,y,"crate"));
+  // 左侧旧安全屋（x=1..6, y=13..17 的一片安全地垫）
+  fill(1,13,6,17,T.SAFE);
+  safehouse = { x:3.5*TS, y:15*TS, uses:state.safeUses };
+  // 右侧前作遗迹：断桥旧址 / 撤离圈 / 直升机残骸
+  fill(37,6,41,11,T.RUBBLE);
+  decor.push({ kind:"ring", x:34*TS, y:14*TS, r:64 });
+  decor.push({ kind:"wreck", x:40*TS, y:3*TS });
+  decor.push({ kind:"radio", x:6*TS, y:11*TS });
+  decor.push({ kind:"sign",  x:23*TS, y:12*TS });
+  // 十年植被 / 积水 / 弹痕（种子固定）
+  for(let i=0;i<90;i++){
+    const x=ri(0,MW-1), y=ri(0,MH-1);
+    if(tiles[y*MW+x]!==T.FLOOR && tiles[y*MW+x]!==T.ROAD) continue;
+    if(containers.some(c=>c.tx===x&&c.ty===y)||doors.some(d=>d.tx===x&&d.ty===y)) continue;
+    setTile(x,y, rnd()<0.55 ? T.WEED : T.WATER);
+  }
+  for(let i=0;i<24;i++) decor.push({ kind:"bullet", x:ri(0,MW)*TS+rnd()*TS, y:ri(0,MH)*TS+rnd()*TS });
+  // 街道路障（可推）
+  [[14,14],[27,15],[33,13],[19,16]].forEach(([x,y])=>addBarricade(x,y));
+  // 应用存档中的门/路障/搜刮状态
+  state.doors.forEach(d=>{ const o=doors.find(q=>q.tx===d.tx&&q.ty===d.ty); if(o) o.open=!!d.open; });
+  state.barricades.forEach(b=>{ const o=barricades.find(q=>q.tx===b.tx&&q.ty===b.ty); if(o) o.hp=b.hp; });
+  for(let i=barricades.length-1;i>=0;i--){
+    const b=barricades[i]; if(b.hp<=0){ barricades.splice(i,1); }
+  }
+  state.looted.forEach(k=>{ const c=containers.find(q=>q.tx===k.tx&&q.ty===k.ty); if(c) c.looted=true; });
+  // 掉落物来自存档
+  state.dropped.forEach(d=>drops.push({ x:d.x,y:d.y,item:d.item }));
+  // 丧尸：慢尸为主，静默者/扑跃者少量，避开出生点
+  const spawn = [{x:2,y:14},{x:30,y:8},{x:38,y:16},{x:12,y:20},{x:24,y:5},{x:35,y:24},
+                 {x:18,y:12},{x:8,y:22},{x:28,y:16},{x:40,y:18},{x:16,y:3},{x:33,y:23},
+                 {x:6,y:9},{x:36,y:4}];
+  spawn.forEach((s,i)=>{
+    const type = i%7===3 ? "quiet" : (i%9===5 ? "pouncer" : "walker");
+    zombies.push(makeZombie(s.x*TS+TS/2, s.y*TS+TS/2, type));
+  });
+  refreshSolid();
+}
+function makeZombie(x,y,type){
+  return { x,y, type, hp:type==="pouncer"?36:60, state:"wander", tx:x, ty:y,
+    atkCd:0, lostT:0, wandT:0, dir:rnd()*Math.PI*2, speed:type==="pouncer"?52:34,
+    alert:0, lurk:type==="pouncer"?1+rnd()*3:0 };
+}
+
+// ===================== 玩家 / 输入 =====================
+const stick = { id:null, x:0, y:0 };
+let paused = true, started = false, dead = false, gameTime = 0, lastTs = 0;
+let cam = { x:0, y:0 }, view = { w:960, h:440 }, dpr = 1;
+let act = null;   // 当前交互读条
+let pendingSave = null;
+const cv = $("cv"), ctx = cv.getContext("2d");
+let lightCv = document.createElement("canvas"), lightCtx = lightCv.getContext("2d");
+const LDPR = 1;   // 光照罩固定用 1× CSS 像素（主画布可能是 2×），显著降低填充量
+
+function resize(){
+  dpr = 1;   // 2D 瓦片风格写死 1× 像素比，手机端性能更稳（不新增画质档位）
+  view.w = innerWidth; view.h = innerHeight;
+  cv.width = Math.round(view.w*dpr); cv.height = Math.round(view.h*dpr);
+  lightCv.width = Math.round(view.w*LDPR); lightCv.height = Math.round(view.h*LDPR);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  lightCtx.setTransform(LDPR,0,0,LDPR,0,0);
+}
+window.addEventListener("resize", resize);
+window.addEventListener("fullscreenchange", resize);
+window.addEventListener("orientationchange", ()=>setTimeout(resize,200));
+
+function tryFullscreen(){
+  try{ document.documentElement.requestFullscreen({ navigationUI:"hide" }); }catch(_){}
+  try{ if(screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>{}); }catch(_){}
+}
+document.addEventListener("contextmenu", e=>e.preventDefault());
+document.addEventListener("selectstart", e=>e.preventDefault());
+document.addEventListener("dragstart", e=>e.preventDefault());
+
+function bindStick(){
+  const el = $("stick"), kn = $("knob");
+  const set = (cx,cy)=>{
+    const r = el.getBoundingClientRect();
+    let dx = cx-(r.left+r.width/2), dy = cy-(r.top+r.height/2);
+    const m = Math.hypot(dx,dy), max = r.width*0.38;
+    if(m>max){ dx=dx/m*max; dy=dy/m*max; }
+    stick.x = dx/max; stick.y = dy/max;
+    kn.style.transform = `translate(${dx}px,${dy}px)`;
+  };
+  el.addEventListener("touchstart", e=>{
+    e.preventDefault(); const t=e.changedTouches[0]; stick.id=t.identifier; set(t.clientX,t.clientY);
+  }, {passive:false});
+  el.addEventListener("touchmove", e=>{
+    e.preventDefault(); for(const t of e.changedTouches) if(t.identifier===stick.id) set(t.clientX,t.clientY);
+  }, {passive:false});
+  const end = e=>{ for(const t of e.changedTouches) if(t.identifier===stick.id){ stick.id=null; stick.x=0; stick.y=0; kn.style.transform=""; } };
+  el.addEventListener("touchend",end); el.addEventListener("touchcancel",end);
+  // 鼠标（桌面调试）
+  el.addEventListener("mousedown", e=>{ stick.id="mouse"; set(e.clientX,e.clientY); });
+  window.addEventListener("mousemove", e=>{ if(stick.id==="mouse") set(e.clientX,e.clientY); });
+  window.addEventListener("mouseup", ()=>{ if(stick.id==="mouse"){ stick.id=null; stick.x=0; stick.y=0; kn.style.transform=""; } });
+}
+function tapHold(id, fn){
+  const el = $(id);
+  el.addEventListener("touchstart", e=>{ e.preventDefault(); el.classList.add("on"); fn(); }, {passive:false});
+  ["touchend","touchcancel"].forEach(t=>el.addEventListener(t, ()=>setTimeout(()=>el.classList.remove("on"),90)));
+  el.addEventListener("mousedown", e=>{ e.preventDefault(); fn(); });
+}
+
+// ===================== 交互 / 搜刮 / 噪音 =====================
+function noise(x,y,r,kind){
+  noises.push({ x,y,r,t:0.9,kind });
+  zombies.forEach(z=>{
+    if(z.state==="chase") return;
+    const d = dist(z.x,z.y,x,y);
+    const hear = z.type==="quiet" ? r*1.55 : r;
+    if(d < hear){
+      z.state="investigate"; z.tx=x+(rnd()-0.5)*30; z.ty=y+(rnd()-0.5)*30; z.lostT=0;
+      if(z.type==="pouncer" && z.lurk>0) z.lurk=Math.max(0,z.lurk-0.6);
+    }
+  });
+}
+function nearestInteractive(){
+  const p = state.player;
+  let best=null, bd=64;
+  containers.forEach(c=>{ if(c.looted) return; const d=dist(p.x,p.y,c.x,c.y); if(d<bd){bd=d;best={type:"loot",o:c};} });
+  drops.forEach((d,i)=>{ const dd=dist(p.x,p.y,d.x,d.y); if(dd<bd){bd=dd;best={type:"pick",o:d,i};} });
+  doors.forEach(o=>{ const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"door",o};} });
+  barricades.forEach(o=>{ const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"push",o};} });
+  const sd = dist(p.x,p.y,safehouse.x,safehouse.y);
+  if(sd<bd){ bd=sd; best={type:"safe",o:safehouse}; }
+  return best;
+}
+function startInteract(){
+  if(paused||dead||act) return;
+  const t = nearestInteractive(); if(!t) return;
+  const m = mods();
+  let dur = 1.15;
+  if(t.type==="loot") dur *= (m.scavenge||1);
+  if(t.type==="door" && !t.o.open) dur *= (m.breach||1);
+  if(t.type==="push") dur *= (m.barricade||1);
+  act = { ...t, t:0, dur };
+  if(t.type==="loot") noise(state.player.x,state.player.y,90,"搜刮");
+  if(t.type==="push") noise(state.player.x,state.player.y,120,"推家具");
+}
+function finishInteract(){
+  const p = state.player, m = mods(), a = act; act=null;
+  if(!a) return;
+  if(a.type==="loot"){
+    const c=a.o; if(c.looted) return; c.looted=true;
+    state.looted.push({ tx:c.tx, ty:c.ty });
+    const pool = ["food","water","med","part","batt","food","water","part"];
+    const it = pool[Math.floor(rnd()*pool.length)];
+    const dx=c.x+(rnd()-0.5)*20, dy=c.y+TS*0.6;
+    drops.push({ x:dx,y:dy,item:it });
+    state.dropped.push({ x:dx,y:dy,item:it });
+    radio(`<b>林晚：</b>记一笔，${c.kind==="shelf"?"货架":c.kind==="fridge"?"冰箱":"柜子"}里还有东西，别贪多，负重会拖慢你。`);
+  } else if(a.type==="pick"){
+    const slot = p.inv.indexOf(null);
+    if(slot<0){ radio("<b>林晚：</b>背包满了，先腾一格。"); return; }
+    p.inv[slot]=a.o.item;
+    drops.splice(drops.indexOf(a.o),1);
+    const k=state.dropped.findIndex(d=>Math.abs(d.x-a.o.x)<0.5 && Math.abs(d.y-a.o.y)<0.5);
+    if(k>=0) state.dropped.splice(k,1);
+    else { const j=state.dropped.findIndex(d=>d.item===a.o.item); if(j>=0) state.dropped.splice(j,1); }
+    if(a.o.item==="batt" || a.o.item==="part") state.baseSupplies++;
+    noise(p.x,p.y,55,"拾取");
+  } else if(a.type==="door"){
+    a.o.open=!a.o.open;
+    noise(p.x,p.y, a.o.open?130:100, "门");
+  } else if(a.type==="push"){
+    const b=a.o; b.hp -= 1/(m.barricade||1);
+    if(b.hp<=0){
+      barricades.splice(barricades.indexOf(b),1);
+      radio("<b>林晚：</b>路障挪开了，动静不小，注意听周围。");
+    }
+    noise(p.x,p.y,150,"推家具");
+  } else if(a.type==="safe"){
+    if(safehouse.uses<=0){ radio("<b>林晚：</b>这处安全屋已经用尽，别再折返了。"); return; }
+    safehouse.uses--; state.safeUses=safehouse.uses;
+    p.fatigue=0; p.pain=Math.max(0,p.pain-18);
+    radio(`<b>林晚：</b>在旧安全屋歇一会儿，疲劳清了，伤口不会自己好。剩余休整 ${safehouse.uses} 次。`);
+  }
+  refreshSolid(); saveLocal();
+}
+function useSlot(i){
+  const p=state.player, it=p.inv[i]; if(!it||paused||dead) return;
+  const m=mods();
+  if(it==="food"){ p.hunger=clamp(p.hunger+38,0,100); }
+  else if(it==="water"){ p.thirst=clamp(p.thirst+42,0,100); }
+  else if(it==="med"){ p.hp=clamp(p.hp+28*(m.heal||1),0,100); p.pain=Math.max(0,p.pain-30*(m.heal||1)); }
+  else if(it==="batt"){ p.battery=clamp(p.battery+45*(m.battery||1),0,100); }
+  else if(it==="part"){ p.hp=clamp(p.hp+6,0,100); radio("<b>林晚：</b>零件先收着，回据点能修电台。"); }
+  p.inv[i]=null; saveLocal(); renderBag();
+}
+function renderBag(){
+  const bag=$("bag"); bag.innerHTML="";
+  const n = 4 + (mods().slots||0);
+  for(let i=0;i<n;i++){
+    const d=document.createElement("div");
+    const it=state.player.inv[i];
+    d.className="slot"+(it?" full":"");
+    d.innerHTML = it ? `<span class="ic">${ITEMS[it].ic}</span><span>${ITEMS[it].nm}</span>` : `<span class="ic">·</span><span>空</span>`;
+    d.addEventListener("click", ()=>useSlot(i));
+    d.addEventListener("touchstart", e=>{ e.preventDefault(); useSlot(i); }, {passive:false});
+    bag.appendChild(d);
+  }
+}
+
+// ===================== 存档 =====================
+const SAVE_KEY = "ember_after10_save";
+function serialize(){
+  const s = JSON.parse(JSON.stringify(state));
+  s.player.x=+s.player.x.toFixed(1); s.player.y=+s.player.y.toFixed(1);
+  s.ts=Date.now(); s.checksum="";
+  s.doors=doors.map(d=>({tx:d.tx,ty:d.ty,open:!!d.open}));
+  s.barricades=barricades.map(b=>({tx:b.tx,ty:b.ty,hp:+b.hp.toFixed(2)}));
+  s.dropped=drops.map(d=>({x:+d.x.toFixed(1),y:+d.y.toFixed(1),item:d.item}));
+  s.safeUses=safehouse.uses;
+  s.checksum=fnv(JSON.stringify(s));
+  return s;
+}
+function saveLocal(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(serialize())); }catch(_){} }
+function validate(obj){
+  if(!obj || typeof obj!=="object") return "不是合法存档对象";
+  if(obj.version!==1) return "存档版本不匹配（需要 v1）";
+  const ck=obj.checksum; obj.checksum="";
+  const ok = fnv(JSON.stringify(obj))===ck;
+  obj.checksum=ck;
+  if(!ok) return "校验和错误，存档可能被改动或截断";
+  const p=obj.player;
+  if(!p || !Array.isArray(p.inv) || typeof p.hp!=="number") return "角色状态结构损坏";
+  if(!Array.isArray(obj.looted)||!Array.isArray(obj.doors)||!Array.isArray(obj.barricades)) return "地图状态结构损坏";
+  if(!ROSTER.some(r=>r.id===obj.charId)) return "角色 id 未知";
+  return null;
+}
+function applySave(obj){
+  state=obj; srand(state.seed);
+  buildMap();
+  state.player.x = state.player.x || 3.5*TS;
+  state.player.y = state.player.y || 15*TS;
+  $("bFlash").classList.toggle("on", !!state.player.flash);
+  $("bMove").classList.toggle("on", state.player.run);
+  renderBag(); saveLocal();
+}
+function msg(t,cls){ const e=$("msg"); e.textContent=t; e.className=cls||""; }
+async function doExport(){
+  const s=serialize(); const json=JSON.stringify(s); const code=b64enc(json);
+  $("saveCode").value=code;
+  msg(`存档码已生成（${code.length} 字符）· 校验 ${s.checksum}`,"ok");
+}
+function doCopy(){
+  const v=$("saveCode").value.trim(); if(!v){ msg("先点「生成存档码」","bad"); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(v).then(()=>msg("已复制到剪贴板","ok")).catch(()=>fallbackCopy(v));
+  } else fallbackCopy(v);
+}
+function fallbackCopy(v){
+  const t=$("saveCode"); t.focus(); t.select();
+  try{ document.execCommand("copy"); msg("已复制到剪贴板","ok"); }catch(_){ msg("复制失败，请手动长按/全选存档码","bad"); }
+}
+function doDownload(){
+  const s=serialize(), blob=new Blob([JSON.stringify(s,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`ember-after10-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  msg("已下载 .json 存档文件","ok");
+}
+function importText(txt){
+  let obj;
+  try{ obj=JSON.parse(b64dec(txt)); }catch(_){
+    try{ obj=JSON.parse(txt); }catch(__){ msg("存档码无法解析（不是 Base64 也不是 JSON）","bad"); return; }
+  }
+  const err=validate(obj);
+  if(err){ msg("导入失败："+err+" · 当前档未改动","bad"); return; }
+  pendingSave=obj;
+  $("confirmInfo").innerHTML=`出战者 <b>${ROSTER.find(r=>r.id===obj.charId).name}</b> · 回访地点 ${obj.visited.length} 处 · 据点物资 ${obj.baseSupplies} 件 · 存档时间 ${new Date(obj.ts).toLocaleString("zh-CN")}`;
+  $("pPause").classList.remove("show"); $("pConfirm").classList.add("show");
+  msg("校验通过，等待确认","ok");
+}
+
+// ===================== UI / 面板 =====================
+let radioT = 0;
+function radio(html){ const e=$("radio"); e.innerHTML=html; e.classList.add("on"); radioT=6; }
+function showPanel(id){ ["pStart","pPause","pConfirm","pDead"].forEach(k=>$(k).classList.toggle("show",k===id)); }
+function setPaused(v){
+  paused=v;
+  showPanel(v ? ($("pConfirm").classList.contains("show")?"pConfirm":"pPause") : "");
+  if(v) $("pauseSummary").innerHTML=`出战者 <b>${ROSTER.find(r=>r.id===state.charId).name}</b>（${ROSTER.find(r=>r.id===state.charId).role}） · 回访 ${state.visited.length} 处 · 已带回据点物资 ${state.baseSupplies} 件 · 安全屋休整剩余 ${safehouse.uses} 次`;
+}
+function renderRoster(){
+  const g=$("rosterGrid"); g.innerHTML="";
+  ROSTER.forEach((r,i)=>{
+    const b=document.createElement("button"); b.className="rc"+(i===0?" on":""); b.dataset.id=r.id;
+    b.innerHTML=`<div class="nm" style="color:${r.color}">${r.name} <span style="font-size:10px;color:#8b958e">${r.age}</span></div><div class="rl">${r.role}</div><div class="ds">${r.desc}</div>`;
+    b.addEventListener("click",()=>{ [...g.children].forEach(c=>c.classList.remove("on")); b.classList.add("on"); });
+    g.appendChild(b);
+  });
+}
+
+// ===================== 更新循环 =====================
+function movePlayer(dt){
+  const p=state.player, m=mods();
+  if(act){ act.t+=dt; return; }
+  let vx=stick.x, vy=stick.y;
+  const mag=Math.hypot(vx,vy);
+  if(mag>1){ vx/=mag; vy/=mag; }
+  const base=88*(m.speed||1);
+  let sp = base * (p.crouch?0.55:1) * (p.run?1.55:1);
+  sp *= (1 - p.fatigue/100*0.28) * (1 - p.pain/100*0.30);
+  const w = p.inv.reduce((s,it)=>s+(it?ITEMS[it].w:0),0);
+  const cap = 4.2*(m.carry||1);
+  if(w>cap) sp*=0.68;
+  const tt=tileAt(p.x,p.y);
+  if(tt===T.WATER) sp*=0.78;
+  if(tt===T.WEED) sp*=0.86;
+  if(mag>0.12){
+    const nx=p.x+vx*sp*dt, ny=p.y+vy*sp*dt;
+    if(!rectSolid(nx,p.y,11)) p.x=nx;
+    if(!rectSolid(p.x,ny,11)) p.y=ny;
+    p.dir=Math.atan2(vy,vx);
+    if(p.run && rnd()<dt*7) noise(p.x,p.y,110*(m.noise||1),"跑动");
+    else if(!p.crouch && rnd()<dt*1.2) noise(p.x,p.y,52*(m.noise||1),"脚步");
+    p.fatigue=clamp(p.fatigue+dt*(p.run?1.4:0.25),0,100);
+  }
+  // 生存状态
+  p.hunger=clamp(p.hunger-dt*0.26,0,100);
+  p.thirst=clamp(p.thirst-dt*0.36,0,100);
+  p.fatigue=clamp(p.fatigue+dt*0.12,0,100);
+  if(p.hunger<=0||p.thirst<=0) p.hp-=dt*1.4;
+  if(p.flash){
+    p.battery=clamp(p.battery-dt*0.9/(m.battery||1),0,100);
+    if(p.battery<=0){ p.flash=false; $("bFlash").classList.remove("on"); radio("<b>林晚：</b>手电没电了，别在黑处乱走。"); }
+    if(rnd()<dt*0.7) noise(p.x,p.y,70*(m.noise||1),"手电");
+  }
+  if(p.hp<=0) die();
+  // 自动拾取提示不用；交互提示刷新
+  updateInteractHint();
+}
+function updateInteractHint(){
+  const t=nearestInteractive(), e=$("interact");
+  if(!t || act){ e.classList.remove("on"); return; }
+  const label = t.type==="loot" ? "搜刮容器" : t.type==="pick" ? `拾取 ${ITEMS[t.o.item].nm}`
+    : t.type==="door" ? (t.o.open?"关门":"开门") : t.type==="push" ? "推开路障"
+    : `安全屋休整（剩 ${safehouse.uses} 次）`;
+  e.textContent=`▸ ${label}`; e.classList.add("on");
+}
+function updateZombies(dt){
+  const p=state.player, m=mods();
+  const vision=150*(m.vision||1);
+  zombies.forEach(z=>{
+    z.atkCd=Math.max(0,z.atkCd-dt);
+    let target=null, sp=z.speed;
+    if(z.type==="pouncer" && z.lurk>0){
+      z.lurk-=dt;
+      if(dist(z.x,z.y,p.x,p.y)<90 && !lineBlocked(z.x,z.y,p.x,p.y)){ z.lurk=0; z.state="chase"; }
+    }
+    if(z.state==="wander"){
+      z.wandT-=dt;
+      if(z.wandT<=0){ z.wandT=2+rnd()*3; z.dir=rnd()*Math.PI*2; }
+      target={ x:z.x+Math.cos(z.dir)*40, y:z.y+Math.sin(z.dir)*40 };
+      sp*=0.55;
+    } else if(z.state==="investigate"){
+      target={ x:z.tx, y:z.ty }; sp*=0.9;
+      if(dist(z.x,z.y,z.tx,z.ty)<24){ z.lostT+=dt; if(z.lostT>3){ z.state="wander"; z.wandT=0; } }
+    } else if(z.state==="chase"){
+      target={ x:p.x, y:p.y }; sp*=1.15;
+      if(dist(z.x,z.y,p.x,p.y)>vision*2.2){ z.lostT+=dt; if(z.lostT>4){ z.state="investigate"; z.tx=p.x; z.ty=p.y; z.lostT=0; } }
+      else z.lostT=0;
+    }
+    // 发现玩家：视野/手电/静默者听觉
+    const d=dist(z.x,z.y,p.x,p.y);
+    const sense = z.type==="quiet" ? vision*1.3 : vision;
+    const lit = p.flash && p.battery>0;
+    const seeRange = lit ? sense*1.7 : sense*0.62;
+    if(d<seeRange && !lineBlocked(z.x,z.y,p.x,p.y)){
+      if(lit || d<sense*0.7 || (p.run && d<sense)){
+        if(z.state!=="chase") noise(z.x,z.y,60,"发现");
+        z.state="chase"; z.lostT=0;
+        if(z.type==="pouncer") z.lurk=0;
+      }
+    }
+    if(target){
+      let dx=target.x-z.x, dy=target.y-z.y, dd=Math.hypot(dx,dy);
+      if(dd>3){
+        dx/=dd; dy/=dd;
+        const nx=z.x+dx*sp*dt, ny=z.y+dy*sp*dt;
+        if(!rectSolid(nx,z.y,10)) z.x=nx;
+        if(!rectSolid(z.x,ny,10)) z.y=ny;
+      }
+    }
+    // 攻击
+    if(d<26 && z.atkCd<=0 && !dead){
+      z.atkCd=1.35;
+      let dmg = z.type==="pouncer"?14:9;
+      if(m.armor) dmg*=m.armor;
+      p.hp-=dmg; p.pain=clamp(p.pain+dmg*0.9,0,100);
+      noise(p.x,p.y,80,"受击");
+      radio(`<b>林晚：</b>听得见你在挨打，别被围住！`);
+      if(p.hp<=0) die();
+    }
+  });
+  // 成群围堵：追击中的丧尸把附近游荡者一并带过来
+  for(const z of zombies){
+    if(z.state!=="chase") continue;
+    for(const o of zombies){
+      if(o!==z && o.state==="wander" && dist(o.x,o.y,z.x,z.y)<110){
+        o.state="investigate"; o.tx=p.x+(rnd()-0.5)*40; o.ty=p.y+(rnd()-0.5)*40;
+      }
+    }
+  }
+  noises.forEach(n=>n.t-=dt);
+  noises=noises.filter(n=>n.t>0);
+}
+function die(){
+  if(dead) return;
+  dead=true; paused=true;
+  try{ localStorage.removeItem(SAVE_KEY); }catch(_){}
+  $("deadText").innerHTML=`拾荒者倒在十年后的旧街区。林晚的调度网里，这条信号被划掉了。<br>
+    存活 <b>${Math.floor(gameTime)}</b> 秒 · 搜刮 <b>${state.looted.length}</b> 处 · 带回据点物资 <b>${state.baseSupplies}</b> 件。<br>
+    <span class="acc">硬核删档：本地存档已清除。</span>`;
+  showPanel("pDead");
+}
+
+// ===================== 绘制 =====================
+function worldToScreen(x,y){ return { x:x-cam.x+view.w/2, y:y-cam.y+view.h/2 }; }
+function draw(){
+  const p=state.player;
+  cam.x=lerp(cam.x,p.x,0.16); cam.y=lerp(cam.y,p.y,0.16);
+  ctx.fillStyle="#0a0d0d"; ctx.fillRect(0,0,view.w,view.h);
+  const x0=Math.max(0,Math.floor((cam.x-view.w/2)/TS)-1), x1=Math.min(MW-1,Math.ceil((cam.x+view.w/2)/TS)+1);
+  const y0=Math.max(0,Math.floor((cam.y-view.h/2)/TS)-1), y1=Math.min(MH-1,Math.ceil((cam.y+view.h/2)/TS)+1);
+  // 瓦片
+  for(let ty=y0;ty<=y1;ty++) for(let tx=x0;tx<=x1;tx++){
+    const t=tiles[ty*MW+tx], s=worldToScreen(tx*TS,ty*TS);
+    let col = t===T.ROAD?"#31332f" : t===T.FLOOR?"#2a2e2a" : t===T.WALL?"#41453f"
+      : t===T.WATER?"#1e2b2c" : t===T.WEED?"#263026" : t===T.RUBBLE?"#302e29" : "#2e3a2f";
+    ctx.fillStyle=col; ctx.fillRect(s.x,s.y,TS+0.6,TS+0.6);
+    if(t===T.WALL){ // 立面高度，营造斜俯视的墙感
+      ctx.fillStyle="#222522"; ctx.fillRect(s.x,s.y+TS-8,TS,8);
+      ctx.fillStyle="rgba(255,255,255,.045)"; ctx.fillRect(s.x,s.y,TS,3);
+    }
+    if(t===T.WATER){ ctx.fillStyle="rgba(110,170,180,.09)"; ctx.fillRect(s.x+4,s.y+5,TS-8,TS-10); }
+    if(t===T.WEED){ ctx.fillStyle="rgba(90,120,70,.35)";
+      for(let i=0;i<3;i++) ctx.fillRect(s.x+6+i*12,s.y+8+(i%2)*14,3,11); }
+    if(t===T.RUBBLE){ ctx.fillStyle="rgba(150,130,100,.16)";
+      ctx.fillRect(s.x+5,s.y+6,14,8); ctx.fillRect(s.x+22,s.y+20,13,7); }
+    if(t===T.SAFE){ ctx.strokeStyle="rgba(127,212,75,.25)"; ctx.strokeRect(s.x+3,s.y+3,TS-6,TS-6); }
+  }
+  // 遗迹装饰
+  decor.forEach(d=>{
+    const s=worldToScreen(d.x,d.y);
+    if(d.kind==="ring"){
+      ctx.strokeStyle="rgba(160,90,60,.45)"; ctx.lineWidth=4;
+      ctx.beginPath(); ctx.ellipse(s.x,s.y,d.r,d.r*0.55,0,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle="rgba(160,90,60,.10)"; ctx.fill();
+    } else if(d.kind==="wreck"){
+      ctx.fillStyle="#3a3a33"; ctx.fillRect(s.x-30,s.y-14,60,26);
+      ctx.strokeStyle="#55564d"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(s.x-34,s.y-18); ctx.lineTo(s.x+40,s.y-26); ctx.stroke();
+      ctx.fillStyle="rgba(200,80,50,.25)"; ctx.fillRect(s.x-24,s.y-10,12,6);
+    } else if(d.kind==="radio"){
+      ctx.fillStyle="#4a4638"; ctx.fillRect(s.x-8,s.y-14,16,20);
+      ctx.strokeStyle="#8b8a72"; ctx.beginPath(); ctx.moveTo(s.x,s.y-14); ctx.lineTo(s.x+6,s.y-34); ctx.stroke();
+    } else if(d.kind==="sign"){
+      ctx.fillStyle="#4a4335"; ctx.fillRect(s.x-3,s.y-20,6,26);
+      ctx.fillStyle="#6a6250"; ctx.fillRect(s.x-18,s.y-30,36,12);
+    } else if(d.kind==="bullet"){
+      ctx.fillStyle="rgba(10,10,10,.5)"; ctx.beginPath(); ctx.arc(s.x,s.y,1.8,0,Math.PI*2); ctx.fill();
+    }
+  });
+  // 门 / 路障 / 容器
+  doors.forEach(o=>{
+    const s=worldToScreen(o.x-TS/2,o.y-TS/2);
+    ctx.fillStyle=o.open?"rgba(120,140,120,.25)":"#5a5344";
+    if(o.open) ctx.fillRect(s.x+3,s.y+3,TS-6,6);
+    else { ctx.fillRect(s.x+4,s.y+2,TS-8,TS-4); ctx.fillStyle="rgba(255,255,255,.06)"; ctx.fillRect(s.x+4,s.y+2,TS-8,4); }
+  });
+  barricades.forEach(o=>{
+    const s=worldToScreen(o.x-TS/2,o.y-TS/2);
+    ctx.fillStyle="#4c463a"; ctx.fillRect(s.x+5,s.y+8,TS-10,TS-16);
+    ctx.fillStyle="rgba(217,169,79,.35)"; ctx.fillRect(s.x+5,s.y+8,TS-10,4);
+  });
+  containers.forEach(c=>{
+    const s=worldToScreen(c.x-TS/2,c.y-TS/2);
+    ctx.fillStyle=c.looted?"#2f332e":"#4b4c40";
+    ctx.fillRect(s.x+5,s.y+6,TS-10,TS-12);
+    ctx.fillStyle=c.looted?"rgba(0,0,0,.25)":"rgba(217,169,79,.35)";
+    ctx.fillRect(s.x+9,s.y+10,TS-18,4);
+  });
+  drops.forEach(d=>{
+    const s=worldToScreen(d.x,d.y);
+    ctx.fillStyle="rgba(217,169,79,.22)"; ctx.beginPath(); ctx.arc(s.x,s.y,11,0,Math.PI*2); ctx.fill();
+    ctx.font="15px sans-serif"; ctx.textAlign="center"; ctx.fillText(ITEMS[d.item].ic,s.x,s.y+5);
+  });
+  // 噪音环
+  noises.forEach(n=>{
+    const s=worldToScreen(n.x,n.y), k=1-n.t/0.9;
+    ctx.strokeStyle=`rgba(217,169,79,${0.32*(1-k)})`; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(s.x,s.y,n.r*(0.3+0.7*k),0,Math.PI*2); ctx.stroke();
+  });
+  // 丧尸
+  zombies.forEach(z=>{
+    const s=worldToScreen(z.x,z.y);
+    ctx.fillStyle="rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(s.x,s.y+9,11,5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = z.type==="quiet" ? "#4d5a52" : z.type==="pouncer" ? "#6a5a48" : "#68705c";
+    ctx.fillRect(s.x-7,s.y-16,14,24);
+    ctx.fillStyle="#9aa088"; ctx.beginPath(); ctx.arc(s.x,s.y-19,7,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#c8483a"; ctx.fillRect(s.x-5,s.y-21,3,2); ctx.fillRect(s.x+2,s.y-21,3,2);
+    if(z.state==="chase"){ ctx.fillStyle="rgba(220,70,55,.85)"; ctx.fillRect(s.x-2,s.y-32,4,4); }
+    else if(z.state==="investigate"){ ctx.fillStyle="rgba(217,169,79,.8)"; ctx.fillRect(s.x-2,s.y-32,4,4); }
+    if((mods().mark||mods().vision) && (z.type==="quiet"||z.type==="pouncer")){
+      ctx.strokeStyle="rgba(255,120,90,.6)"; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(s.x,s.y-19,11,0,Math.PI*2); ctx.stroke();
+    }
+  });
+  // 玩家
+  {
+    const s=worldToScreen(p.x,p.y);
+    ctx.fillStyle="rgba(0,0,0,.45)"; ctx.beginPath(); ctx.ellipse(s.x,s.y+10,12,5,0,0,Math.PI*2); ctx.fill();
+    const col=ROSTER.find(r=>r.id===state.charId)?.color||"#42a5f5";
+    ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(p.dir+Math.PI/2);
+    ctx.fillStyle=col; ctx.fillRect(-8,-14,16,24);
+    ctx.fillStyle="#d9b08c"; ctx.beginPath(); ctx.arc(0,-17,7,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#2b2f2a"; ctx.fillRect(-8,-24,16,5);
+    ctx.restore();
+    if(p.crouch){ ctx.strokeStyle="rgba(217,169,79,.6)"; ctx.beginPath(); ctx.arc(s.x,s.y,16,0,Math.PI*2); ctx.stroke(); }
+  }
+  // 黑暗 + 手电
+  const L=lightCtx;
+  L.setTransform(LDPR,0,0,LDPR,0,0);
+  L.clearRect(0,0,view.w,view.h);
+  L.fillStyle="rgba(5,8,9,.72)"; L.fillRect(0,0,view.w,view.h);
+  L.globalCompositeOperation="destination-out";
+  const ps=worldToScreen(p.x,p.y);
+  const g=L.createRadialGradient(ps.x,ps.y,10,ps.x,ps.y,190);
+  g.addColorStop(0,"rgba(0,0,0,.95)"); g.addColorStop(.55,"rgba(0,0,0,.62)"); g.addColorStop(1,"rgba(0,0,0,0)");
+  L.fillStyle=g; L.beginPath(); L.arc(ps.x,ps.y,190,0,Math.PI*2); L.fill();
+  if(p.flash && p.battery>0){
+    const a=p.dir, len=300, half=0.42;
+    L.beginPath(); L.moveTo(ps.x,ps.y);
+    L.arc(ps.x,ps.y,len,a-half,a+half); L.closePath();
+    const fg=L.createRadialGradient(ps.x,ps.y,10,ps.x,ps.y,len);
+    fg.addColorStop(0,"rgba(0,0,0,.98)"); fg.addColorStop(.7,"rgba(0,0,0,.72)"); fg.addColorStop(1,"rgba(0,0,0,0)");
+    L.fillStyle=fg; L.fill();
+  }
+  L.globalCompositeOperation="source-over";
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.drawImage(lightCv,0,0,cv.width,cv.height);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function updateHUD(){
+  const p=state.player;
+  const set=(id,v)=>{ $(id).querySelector(".fi").style.width=clamp(v,0,100)+"%"; };
+  set("sHP",p.hp); set("sFood",p.hunger); set("sWater",p.thirst);
+  set("sFat",100-p.fatigue); set("sPain",100-p.pain);
+  const w=p.inv.reduce((s,it)=>s+(it?ITEMS[it].w:0),0), cap=4.2*(mods().carry||1);
+  const nz=noises.reduce((m,n)=>Math.max(m,n.r),0);
+  $("info").innerHTML=`第 <b>${Math.floor(gameTime/60)+1}</b> 日 · <b>${String(Math.floor(gameTime%60)).padStart(2,"0")}</b>s<br>
+    负重 <b>${w.toFixed(1)}</b>/${cap.toFixed(1)} · 电量 <b>${Math.round(p.battery)}%</b><br>
+    <span class="nz">噪音 ${Math.round(nz)}m</span> · 尸群 ${zombies.filter(z=>z.state==="chase").length} 追击`;
+  if(act){ $("prog").style.display="block"; $("prog").firstElementChild.style.width=clamp(act.t/act.dur*100,0,100)+"%"; }
+  else $("prog").style.display="none";
+}
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.1,(ts-lastTs)/1000||0); lastTs=ts;
+  if(started && !paused && !dead && state){
+    gameTime+=dt;
+    movePlayer(dt);
+    if(act && act.t>=act.dur) finishInteract();
+    updateZombies(dt);
+    if(radioT>0){ radioT-=dt; if(radioT<=0) $("radio").classList.remove("on"); }
+  }
+  if(state){ draw(); updateHUD(); }
+}
+
+// ===================== 启动 / 事件绑定 =====================
+function bindUI(){
+  renderRoster(); bindStick();
+  $("bStart").addEventListener("click", ()=>{
+    const sel=$("rosterGrid .rc.on");
+    const id=sel?sel.dataset.id:ROSTER[0].id;
+    let loaded=false;
+    try{
+      const raw=localStorage.getItem(SAVE_KEY);
+      if(raw){ const o=JSON.parse(raw); if(!validate(o) || o.charId===id){ state=o; loaded=true; } }
+    }catch(_){}
+    state = loaded ? state : freshState(id);
+    srand(state.seed); buildMap();
+    state.player.x=loaded?state.player.x:3.5*TS;
+    state.player.y=loaded?state.player.y:15*TS;
+    cam.x=state.player.x; cam.y=state.player.y;
+    started=true; dead=false; paused=false; showPanel("");
+    renderBag(); resize(); tryFullscreen();
+    radio(loaded
+      ? `<b>林晚：</b>信号接上了，接着上回的路线走。据点还缺药缺电。`
+      : `<b>林晚：</b>这里是据点调度。十年了，旧城区的电闸和药柜还在原处。放轻脚步，把东西带回来。`);
+    $("bFlash").classList.toggle("on",!!state.player.flash);
+    saveLocal();
+  });
+  tapHold("bInteract", startInteract);
+  $("bFlash").addEventListener("click", ()=>{
+    if(paused||dead) return;
+    const p=state.player;
+    if(!p.flash && p.battery<=0){ radio("<b>林晚：</b>没有电池，手电打不开。"); return; }
+    p.flash=!p.flash; $("bFlash").classList.toggle("on",p.flash);
+    if(p.flash){ noise(p.x,p.y,90*(mods().noise||1),"手电"); radio("<b>林晚：</b>光会招来东西，尤其那些不出声的。"); }
+    saveLocal();
+  });
+  $("bMove").addEventListener("click", ()=>{
+    if(paused||dead) return;
+    const p=state.player;
+    // 三态循环：走 → 蹲走 → 跑动
+    if(!p.crouch && !p.run){ p.crouch=true; p.run=false; }
+    else if(p.crouch){ p.crouch=false; p.run=true; }
+    else { p.crouch=false; p.run=false; }
+    $("bMove").classList.toggle("on",p.run);
+    radio(p.run?`<b>林晚：</b>跑得快，声音也传得远。`:p.crouch?`<b>林晚：</b>蹲走慢，但安静。`:`<b>林晚：</b>正常步速。`);
+  });
+  $("bMenu").addEventListener("click", ()=>{ if(!dead) setPaused(true); });
+  $("bResume").addEventListener("click", ()=>{ $("pConfirm").classList.remove("show"); setPaused(false); });
+  $("bAbandon").addEventListener("click", ()=>{
+    try{ localStorage.removeItem(SAVE_KEY); }catch(_){}
+    state=freshState(state.charId); srand(state.seed); buildMap();
+    state.player.x=3.5*TS; state.player.y=15*TS;
+    renderBag(); setPaused(false); saveLocal(); radio("<b>林晚：</b>旧档清了，从头再走一遍。");
+  });
+  $("bExport").addEventListener("click", doExport);
+  $("bCopy").addEventListener("click", doCopy);
+  $("bDownload").addEventListener("click", doDownload);
+  $("bImport").addEventListener("click", ()=>{
+    const v=$("saveCode").value.trim(); if(!v){ msg("先粘贴存档码","bad"); return; } importText(v);
+  });
+  $("bFile").addEventListener("click", ()=>$("fileIn").click());
+  $("fileIn").addEventListener("change", e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>importText(String(r.result));
+    r.onerror=()=>msg("文件读取失败","bad");
+    r.readAsText(f); e.target.value="";
+  });
+  $("bConfirmGo").addEventListener("click", ()=>{
+    if(!pendingSave) return;
+    applySave(pendingSave); pendingSave=null;
+    $("pConfirm").classList.remove("show"); setPaused(false);
+    radio("<b>林晚：</b>存档载入完毕，路线接着走。");
+  });
+  $("bConfirmCancel").addEventListener("click", ()=>{
+    pendingSave=null; $("pConfirm").classList.remove("show"); showPanel("pPause"); msg("已取消，当前档未改动","");
+  });
+  $("bRetry").addEventListener("click", ()=>{
+    try{ localStorage.removeItem(SAVE_KEY); }catch(_){}
+    state=freshState(state.charId); srand(state.seed); buildMap();
+    state.player.x=3.5*TS; state.player.y=15*TS;
+    dead=false; gameTime=0; renderBag(); setPaused(false); saveLocal();
+    radio("<b>林晚：</b>新的一队出发了。别再被围住。");
+  });
+  window.addEventListener("keydown", e=>{
+    if(!started||dead) return;
+    const k=e.key.toLowerCase();
+    if(k==="e"||k===" ") startInteract();
+    else if(k==="f") $("bFlash").click();
+    else if(k==="p"||k==="escape") setPaused(!paused);
+    else if(k==="shift"){ $("bMove").click(); }
+  });
+}
+bindUI(); resize();
+requestAnimationFrame(loop);
+// 测试钩子：只读/受控操作，便于自动化验收
+window.__EMBER_TEST__ = {
+  get state(){ return state; }, get zombies(){ return zombies; }, get noises(){ return noises; },
+  get paused(){ return paused; }, get dead(){ return dead; }, get started(){ return started; },
+  get containers(){ return containers; }, get doors(){ return doors; }, get drops(){ return drops; },
+  get safehouse(){ return safehouse; }, ROSTER, ITEMS,
+  serialize, validate, importText, applySave, saveLocal, noise, startInteract, finishInteract,
+  get mods(){ return mods(); }, get gameTime(){ return gameTime; },
+  get act(){ return act; }, get stick(){ return stick; }, nearestInteractive, rectSolid,
+  get ticks(){ return window.__emberTicks||0; },
+  setPlayer(o){ Object.assign(state.player,o); },
+  setSaveCode(s){ $("saveCode").value=s; },
+  get ui(){ return ["stats","radio","info","stick","acts","bag","interact","prog"]
+    .map(id=>{ const r=$(id).getBoundingClientRect();
+      return {id,x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}; }); }
+};
+})();
+</script>
+</body>
+</html>

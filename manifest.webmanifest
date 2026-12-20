@@ -1,0 +1,21 @@
+{
+  "name": "余烬：死寂防线 · 十年后",
+  "short_name": "余烬·十年后",
+  "description": "《余烬：死寂防线》终局撤离十年后的拾荒生存衍生作：回访旧战场，搜刮物资，避开听声而来的尸群，把药和电带回据点。",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0c1011",
+  "theme_color": "#0c1011",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
