@@ -430,7 +430,7 @@ function buildMap(){
   // 掉落物来自存档
   state.dropped.forEach(d=>drops.push({ x:d.x,y:d.y,item:d.item }));
   // 丧尸：慢尸为主，静默者/扑跃者少量，避开出生点
-  const spawn = [{x:2,y:14},{x:30,y:8},{x:38,y:16},{x:12,y:20},{x:24,y:5},{x:35,y:24},
+  const spawn = [{x:2,y:6},{x:30,y:8},{x:38,y:16},{x:12,y:20},{x:24,y:5},{x:35,y:24},
                  {x:18,y:12},{x:8,y:22},{x:28,y:16},{x:40,y:18},{x:16,y:3},{x:33,y:23},
                  {x:6,y:9},{x:36,y:4}];
   spawn.forEach((s,i)=>{
@@ -453,10 +453,11 @@ let act = null;   // 当前交互读条
 let pendingSave = null;
 const cv = $("cv"), ctx = cv.getContext("2d");
 let lightCv = document.createElement("canvas"), lightCtx = lightCv.getContext("2d");
-const LDPR = 1;   // 光照罩固定用 1× CSS 像素（主画布可能是 2×），显著降低填充量
+const LDPR = 1;   // 光照罩按 1× CSS 像素绘制，合成时按主画布物理尺寸缩放（不新增画质档位）
 
 function resize(){
-  dpr = 1;   // 2D 瓦片风格写死 1× 像素比，手机端性能更稳（不新增画质档位）
+  // 主画布像素比自适应：高分屏最高 2×，避免写死 1× 发糊；不新增画质档位
+  dpr = Math.min(window.devicePixelRatio||1, 2);
   view.w = innerWidth; view.h = innerHeight;
   cv.width = Math.round(view.w*dpr); cv.height = Math.round(view.h*dpr);
   lightCv.width = Math.round(view.w*LDPR); lightCv.height = Math.round(view.h*LDPR);
@@ -1118,6 +1119,8 @@ window.__EMBER_TEST__ = {
   get containers(){ return containers; }, get doors(){ return doors; }, get drops(){ return drops; },
   get safehouse(){ return safehouse; }, ROSTER, ITEMS, DISPATCH, LANDMARKS, RESTORE,
   get decor(){ return decor||[]; },
+  get dpr(){ return dpr; }, get LDPR(){ return LDPR; },
+  get canvasSize(){ return [cv.width,cv.height]; },
   serialize, validate, importText, applySave, saveLocal, noise, startInteract, finishInteract,
   get mods(){ return mods(); }, get gameTime(){ return gameTime; },
   get act(){ return act; }, get stick(){ return stick; }, nearestInteractive, rectSolid,

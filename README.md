@@ -73,7 +73,7 @@
 
 ## 技术约定
 
-- 纯 2D Canvas 俯视 + 立面高度感，静态阻挡查表，光照罩固定 1× 像素比；不引 PixiJS/Three.js，不新增画质档位。
+- 纯 2D Canvas 俯视 + 立面高度感，静态阻挡查表；**主画布像素比自适应 `min(devicePixelRatio, 2)`**（高分屏不写死 1× 发糊），光照罩按 1× CSS 像素绘制后按物理尺寸缩放合成；不引 PixiJS/Three.js，不新增画质档位。
 - `viewport-fit=cover`、禁缩放/回弹/长按/选中；首次点击进入尝试 `requestFullscreen` 与横屏锁定；PWA 可添加到主屏幕无地址栏打开。
 - HUD 外层 `pointer-events:none`，仅按钮/摇杆/背包槽可点；圆形切角按钮 + 内联 SVG 图标，深色半透明。
 - 面板：状态条、背包槽、交互提示、暂停/设置（含存档区）、返回主站；存档区不占战斗 HUD。
