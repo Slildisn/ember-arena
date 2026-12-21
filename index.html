@@ -33,6 +33,11 @@
     background:rgba(12,17,18,.72); color:var(--ink); font:inherit; font-size:11px;
     letter-spacing:.5px; padding:0; }
   .btn:active,.btn.on{ background:rgba(217,169,79,.85); color:#0b0d0c; border-color:rgba(217,169,79,.9); }
+  .btn.run{ background:rgba(217,169,79,.85); color:#0b0d0c; border-color:rgba(217,169,79,.9);
+    box-shadow:0 0 12px rgba(217,169,79,.42); }
+  .btn.crouch{ background:rgba(64,116,132,.62); color:#dcf2f6; border-color:rgba(122,190,206,.72); }
+  #moveHint{ grid-column:span 2; text-align:center; font-size:8.5px; letter-spacing:.4px;
+    color:var(--dim); opacity:.72; margin-top:-3px; }
   .btn.ready{ border-color:rgba(217,169,79,.85); box-shadow:0 0 10px rgba(217,169,79,.28); }
   .btn svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8;
     stroke-linecap:round; stroke-linejoin:round; }
@@ -175,11 +180,20 @@
     #stick{ width:96px; height:96px; bottom:calc(env(safe-area-inset-bottom,0px) + 16px); }
     #pauseRoster{ gap:4px; margin:4px 0; } #pauseRoster .rc{ padding:3px 4px; }
     #pauseRoster .rc .nm{ font-size:11px; } #pauseRoster .rc .rl{ font-size:8px; }
-    #pPause .card{ padding:8px 12px; } #saveCode{ min-height:36px; }
+    #pPause .card{ padding:5px 12px; } #saveCode{ min-height:24px; height:24px; padding:4px 7px; }
+    #pPause #msg{ min-height:0; margin-top:3px; font-size:10.5px; }
+    #pPause .card p{ margin:2px 0; line-height:1.35; }
+    #pPause .card .en{ margin-top:0; }
+    #pPause .card h1{ font-size:16px; }
+    #pPause #saveMeta{ margin:-2px 0 3px !important; font-size:10px; }
+    #pPause .sec-t{ margin:3px 0 2px; padding-top:4px; }
+    #pPause #pauseRoster{ margin:2px 0; gap:3px; }
+    #pPause #pauseRoster .rc{ padding:2px 4px; }
+    #pPause #pauseRoster .rc .rl{ margin:0; }
     .save-row{ gap:6px; } #pPause .sec-t{ margin:4px 0 3px; padding-top:5px; }
-    .vol-row{ margin-top:3px; } #pPause .row{ margin-top:6px !important; }
-    #pPause .card > .row{ position:sticky; bottom:-8px; z-index:2;
-      background:rgba(12,17,18,.97); padding:7px 0 4px; }
+    .vol-row{ margin-top:2px; } #pPause .row{ margin-top:6px !important; }
+    #pPause .card > .row{ position:sticky; bottom:-6px; z-index:2;
+      background:rgba(12,17,18,.97); padding:4px 0 2px; }
   }
 </style>
 </head>
@@ -202,12 +216,13 @@
   <div id="acts">
     <button id="bInteract" class="btn" title="交互/搜刮" aria-label="交互">
       <svg viewBox="0 0 24 24"><path d="M4 12h7m0 0V5m0 7v7m0-7h9"/><circle cx="19" cy="12" r="2"/></svg><span class="tx">交互</span></button>
-    <button id="bFlash" class="btn" title="手电" aria-label="手电">
-      <svg viewBox="0 0 24 24"><path d="M4 8l7-3v14l-7-3z"/><path d="M14 8c3 1 3 7 0 8"/><path d="M17 6c5 2 5 10 0 12"/></svg><span class="tx">手电</span></button>
-    <button id="bMove" class="btn" title="蹲走/跑动" aria-label="移动模式">
+    <button id="bFlash" class="btn" title="手电筒（点按开/关，开着会被听见）" aria-label="手电筒开关">
+      <svg viewBox="0 0 24 24"><path d="M9.2 8.1L5 2.6h14L14.8 8.1z" fill="currentColor" opacity=".16" stroke="none"/><path d="M10 11.4h4v9a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9.2 7.9h5.6v3.5H9.2z"/><path d="M10.4 7.9V6.6h3.2v1.3"/><path d="M9.2 9.9h5.6"/></svg><span class="tx">手电</span></button>
+    <button id="bMove" class="btn" title="移动模式：点按切换 走 → 蹲走 → 跑动（当前：走）" aria-label="移动模式，点按切换">
       <svg viewBox="0 0 24 24"><circle cx="9" cy="5" r="2"/><path d="M8 9l3 4-2 4m2-4 4 2 2 5M8 9l-2 4"/></svg><span class="tx">走</span></button>
     <button id="bMenu" class="btn" title="暂停/设置" aria-label="暂停">
       <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span class="tx">暂停</span></button>
+    <div id="moveHint">点按：走 → 蹲 → 跑</div>
   </div>
   <div id="bag"></div>
   <div id="interact"></div>
@@ -251,8 +266,6 @@
       <textarea id="saveCode" placeholder="存档码会显示在这里；导入时把存档码粘贴到此处再点「粘贴码导入」" spellcheck="false"></textarea>
       <div id="msg"></div>
       <div id="saveMeta" class="vtx" style="margin:-2px 0 6px"></div>
-      <div class="sec-t">出战者切换 · 10 人（林晚为调度 NPC，不可选）</div>
-      <div id="pauseRoster"></div>
       <div class="sec-t">音频</div>
       <div class="vol-row">
         <button class="ab ghost" id="bMute">静音：关</button>
@@ -260,6 +273,8 @@
         <input type="range" id="volBar" min="0" max="100" value="50" aria-label="音量">
         <span class="vtx" id="volVal">50%</span>
       </div>
+      <div class="sec-t">出战者切换 · 10 人（林晚为调度 NPC，不可选）</div>
+      <div id="pauseRoster"></div>
       <div class="row" style="margin-top:14px">
         <button class="ab" id="bResume">继续行动 ▸</button>
         <button class="ab ghost" id="bAbandon">放弃并删档重来</button>
@@ -780,9 +795,16 @@ function syncActionLabels(){
   if(!state) return;
   const p=state.player;
   $("bFlash").classList.toggle("on", !!p.flash);
-  $("bMove").classList.toggle("on", !!p.run);
   $("bFlash").querySelector(".tx").textContent = p.flash?"手电·开":"手电";
-  $("bMove").querySelector(".tx").textContent = p.run?"跑动":p.crouch?"蹲走":"走";
+  syncMoveBtn(p);
+}
+function syncMoveBtn(p){
+  const b=$("bMove"), mode = p.run?"跑动":p.crouch?"蹲走":"走";
+  b.classList.toggle("run", !!p.run);
+  b.classList.toggle("crouch", !!p.crouch);
+  b.setAttribute("aria-pressed", p.run||p.crouch ? "true":"false");
+  b.querySelector(".tx").textContent = mode;
+  b.title = `移动模式：点按切换 走 → 蹲走 → 跑动（当前：${mode}）`;
 }
 function applySave(obj){
   state=obj; srand(state.seed);
@@ -1308,6 +1330,10 @@ function paintChar(v, frame, back){
     g.fillStyle="rgba(210,215,205,.10)"; rr(g, lx-3.2, fy-18+off*0.5, 6.4, 2.6, 1.2); g.fill();  // 护膝
     g.fillStyle="rgba(255,255,255,.07)"; g.fillRect(lx-3.5, fy-9+off*0.5, 7.2, 1.1);
     g.fillStyle="rgba(0,0,0,.35)"; g.fillRect(lx-3.5, fy-4.2+off*0.5, 7.2, 1.1);
+    // 靴带：两针交叉细线，让脚不是一块黑
+    g.strokeStyle="rgba(190,196,182,.18)"; g.lineWidth=0.7;
+    g.beginPath(); g.moveTo(lx-2.4, fy-7.6+off*0.5); g.lineTo(lx+2.4, fy-6.6+off*0.5); g.stroke();
+    g.beginPath(); g.moveTo(lx+2.4, fy-7.6+off*0.5); g.lineTo(lx-2.4, fy-6.6+off*0.5); g.stroke();
   }
   // 躯干
   const shY=fy-48, hiY=fy-25, tw=9.2*bulk;
@@ -1318,6 +1344,9 @@ function paintChar(v, frame, back){
   // 肩线高光
   g.strokeStyle="rgba(220,235,225,.10)"; g.lineWidth=1.2;
   g.beginPath(); g.moveTo(cx-tw+1,shY+3); g.quadraticCurveTo(cx,shY-1,cx+tw-1,shY+3); g.stroke();
+  // 领口（V 形开襟，读得出外套而不是一块布）
+  g.fillStyle="rgba(0,0,0,.30)";
+  g.beginPath(); g.moveTo(cx-tw*0.44, shY+1.6); g.lineTo(cx, shY+5.4); g.lineTo(cx+tw*0.44, shY+1.6); g.closePath(); g.fill();
   // 战术背心
   g.fillStyle=lg(g,cx-tw*0.9,shY+4,cx+tw*0.9,hiY, shade(v.vest,1.22), shade(v.vest,0.66));
   rr(g, cx-tw*0.84, shY+6, tw*1.68, 13.5, 2.6); g.fill();
@@ -1342,6 +1371,11 @@ function paintChar(v, frame, back){
     g.fillStyle=lg(g,ax-2.7,ay,ax+2.7,ay+17, shade(v.top,1.16), shade(v.top,0.6));
     rr(g, ax-2.7, ay+off*0.35, 5.4, 16.5, 2.6); g.fill();
     g.fillStyle="rgba(0,0,0,.28)"; g.fillRect(ax-2.7, ay+8.6+off*0.35, 5.4, 1.3);
+    // 手臂与躯干的分界线（不加这条，肩臂会跟身体糊成一块方块）
+    g.fillStyle="rgba(0,0,0,.30)";
+    g.fillRect(i<0 ? ax+2.6 : ax-3.2, ay+1+off*0.35, 0.8, 13.5);
+    g.fillStyle="rgba(255,255,255,.05)";
+    g.fillRect(i<0 ? ax-2.7 : ax+2.2, ay+1.4+off*0.35, 0.7, 13);
     // 手套
     g.fillStyle= i<0 ? "#2b312a" : "#252b25";
     rr(g, ax-2.5, ay+15+off*0.35, 5, 4.2, 1.8); g.fill();
@@ -1349,6 +1383,25 @@ function paintChar(v, frame, back){
   // 腕表
   g.fillStyle="rgba(20,24,20,.9)"; g.fillRect(cx+tw*0.55-1.8, shY+15.5, 3.4, 1.7);
   g.fillStyle="rgba(140,200,190,.5)"; g.fillRect(cx+tw*0.55-1.2, shY+15.7, 2.2, 1.1);
+  // 肩章（队伍识别色，远景也能认出职业阵营）
+  g.fillStyle=shade(v.accent,0.58); rr(g, cx+tw*0.44, shY+4.2, tw*0.30, 2.6, .9); g.fill();
+  g.fillStyle="rgba(255,255,255,.10)"; g.fillRect(cx+tw*0.46, shY+4.4, tw*0.26, .7);
+  // 背包肩带从背后绕到胸前
+  if(v.pack){
+    g.strokeStyle="rgba(22,26,22,.86)"; g.lineWidth=1.5;
+    g.beginPath(); g.moveTo(cx-tw*0.66, shY+3.2); g.lineTo(cx-tw*0.52, hiY-1.2); g.stroke();
+    g.beginPath(); g.moveTo(cx+tw*0.66, shY+3.2); g.lineTo(cx+tw*0.52, hiY-1.2); g.stroke();
+    g.fillStyle="rgba(150,160,148,.30)";
+    g.fillRect(cx-tw*0.60, shY+9.4, 2.4, 1.6); g.fillRect(cx+tw*0.50, shY+9.4, 2.4, 1.6);
+  }
+  // 大腿枪套 + 束带（持械职业）
+  if(v.weapon && !v.shield){
+    g.fillStyle="rgba(24,28,24,.94)"; rr(g, cx+3.4*bulk, fy-27.6, 4.8, 9, 1.7); g.fill();
+    g.fillStyle="rgba(0,0,0,.42)"; g.fillRect(cx+3.4*bulk, fy-24.8, 4.8, 1.2);
+    g.fillStyle=shade(v.accent,0.5); g.fillRect(cx+4.9*bulk, fy-23.2, 1.7, 1.9);
+    g.strokeStyle="rgba(18,22,18,.6)"; g.lineWidth=1;
+    g.beginPath(); g.moveTo(cx+3.4*bulk, fy-21.4); g.lineTo(cx+8.2*bulk, fy-21.0); g.stroke();
+  }
   // 头 / 颈
   g.fillStyle="#7d6047"; g.fillRect(cx-2.3, fy-51, 4.6, 4.2);
   const hy=fy-54.5;
@@ -1440,9 +1493,18 @@ function finishSpr(c,g,W,H){
   g.restore();
 }
 function shade(hex,k){
-  const n=parseInt(hex.slice(1),16);
-  const r=Math.min(255,Math.round(((n>>16)&255)*k)), gg=Math.min(255,Math.round(((n>>8)&255)*k)), b=Math.min(255,Math.round((n&255)*k));
-  return `rgb(${r},${gg},${b})`;
+  let r,gg,b;
+  if(hex[0]==="#"){
+    const n=parseInt(hex.slice(1),16);
+    r=(n>>16)&255; gg=(n>>8)&255; b=n&255;
+  }else{
+    // 兼容 "rgb()/rgba()" 输入：以前只认 hex，传 rgb 会算成黑色（丧尸手臂被涂黑的元凶）
+    const m=hex.match(/-?\d+(?:\.\d+)?/g);
+    if(!m) return hex;
+    r=+m[0]; gg=+m[1]; b=+m[2];
+    if(hex.indexOf("rgba")===0 && m.length>3) return `rgba(${Math.round(r*k)},${Math.round(gg*k)},${Math.round(b*k)},${m[3]})`;
+  }
+  return `rgb(${Math.min(255,Math.round(r*k))},${Math.min(255,Math.round(gg*k))},${Math.min(255,Math.round(b*k))})`;
 }
 
 // ---------- 丧尸 / 巨怪 ----------
@@ -1472,6 +1534,16 @@ function paintZombie(v, frame, back){
     g.quadraticCurveTo(lx+3.4*b, fy-13*b, lx+3*b, fy-24*b); g.closePath(); g.fill();
     g.fillStyle="rgba(0,0,0,.28)"; g.fillRect(lx+1*b, fy-12*b, 1.8*b, 8*b);
     g.fillStyle="#181c17"; rr(g, lx-2.8*b, fy-4.2*b+off*0.4, 6*b, 4.2*b, 1.4); g.fill();
+    // 裤腿撕裂 + 血沿小腿往下淌（只在一侧，别对称成花纹）
+    if(i>0){
+      g.fillStyle=shade(v.pants,1.16);
+      g.beginPath(); g.moveTo(lx+0.4*b, fy-17*b); g.lineTo(lx+2.9*b, fy-15.4*b);
+      g.lineTo(lx+2.5*b, fy-9.4*b); g.lineTo(lx+0.6*b, fy-11*b); g.closePath(); g.fill();
+      g.fillStyle="rgba(0,0,0,.24)"; g.fillRect(lx+0.5*b, fy-15.2*b, 1.6*b, 6*b);
+      g.fillStyle="rgba(96,18,13,.42)";
+      g.fillRect(lx+1.4*b, fy-14.6*b, 0.9*b, 7.6*b);
+      g.beginPath(); g.ellipse(lx+1.9*b, fy-6.2*b, 1.1*b, 0.8*b, 0, 0, Math.PI*2); g.fill();
+    }
   }
   // 上半身前倾（以脚底为支点做剪切，读作佝偻而不是直立人偶）
   g.save(); const lean = big?0.055:0.082;
@@ -1510,13 +1582,36 @@ function paintZombie(v, frame, back){
   g.beginPath(); g.moveTo(cx-tw*0.05,shY+9*b); g.lineTo(cx+tw*0.55,shY+12*b); g.lineTo(cx+tw*0.42,hiY-3);
   g.lineTo(cx-tw*0.1,hiY-3); g.closePath(); g.fill();
   g.fillStyle="rgba(0,0,0,.22)"; g.fillRect(cx-tw*0.05,shY+13*b, tw*0.5, 1.4*b);
+  // 肋骨/锁骨阴影：透过破布看得出人形，不是平板色块
+  g.save(); g.globalAlpha=.14; g.strokeStyle="#000"; g.lineWidth=1.05;
+  for(let i=0;i<3;i++){
+    g.beginPath(); g.moveTo(cx-tw*0.56, shY+(9.4+i*3.1)*b);
+    g.quadraticCurveTo(cx-tw*0.02, shY+(11.8+i*3.1)*b, cx+tw*0.5, shY+(9.0+i*3.1)*b); g.stroke();
+  }
+  g.restore();
+  // 颈肩腐烂发黑
+  g.fillStyle="rgba(52,60,44,.52)";
+  g.beginPath(); g.ellipse(cx+tw*0.62, shY+2.2*b, 3.4*b, 2.2*b, -0.35, 0, Math.PI*2); g.fill();
+  g.beginPath(); g.ellipse(cx-tw*0.5, shY+4.6*b, 2.2*b, 2.8*b, 0.5, 0, Math.PI*2); g.fill();
   // 血污 / 撕裂伤
   g.save(); g.globalAlpha=0.22; g.fillStyle=v.blood;
   g.beginPath(); g.ellipse(cx-1.2*b, shY+15*b, tw*0.62, 6.2*b, 0.18, 0, Math.PI*2); g.fill();
   g.beginPath(); g.ellipse(cx+2.4*b, shY+19*b, tw*0.34, 3.6*b, -0.3, 0, Math.PI*2); g.fill();
   g.restore();
-  g.fillStyle="rgba(78,14,10,.55)";
-  g.beginPath(); g.moveTo(cx+2*b,shY+9*b); g.lineTo(cx+3.4*b,shY+9*b); g.lineTo(cx+3*b,hiY); g.lineTo(cx+2*b,hiY); g.closePath(); g.fill();
+  g.fillStyle="rgba(78,14,10,.42)";
+  g.beginPath(); g.moveTo(cx+1.9*b,shY+10*b); g.lineTo(cx+3.0*b,shY+10*b);
+  g.quadraticCurveTo(cx+3.3*b, shY+16*b, cx+2.7*b, hiY-3*b);
+  g.quadraticCurveTo(cx+2.2*b, shY+16*b, cx+1.9*b, shY+10*b); g.closePath(); g.fill();
+  // 血点飞溅：大小不一、透明度随机，别糊成整片红
+  g.save();
+  for(let i=0;i<11;i++){
+    const h=(Math.imul(i+5,2654435761)^Math.imul(W+i,40503))>>>0;
+    g.globalAlpha=0.16+((h>>>7)%32)/100; g.fillStyle=v.blood;
+    g.beginPath();
+    g.arc(cx-tw*0.82+((h%97)/97)*tw*1.64, shY+5*b+(((h>>>9)%89)/89)*19*b, 0.55*b+((h>>>13)%9)/18*b, 0, Math.PI*2);
+    g.fill();
+  }
+  g.restore();
   // 前伸手臂：上臂略抬、前臂下垂，指尖沾血
   for(const i of [-1,1]){
     const ax=cx+i*(tw+0.4), ay=shY+3*b;
@@ -1530,15 +1625,27 @@ function paintZombie(v, frame, back){
       g.quadraticCurveTo(ax-3.6*b, ay+8*b, ax+2.5*b, ay-0.5*b); g.closePath(); g.fill();
       g.fillStyle="rgba(0,0,0,.18)"; g.fillRect(ax-2.4*b, ay+1.2*b, 4.8*b, 1.1*b);
       // 前臂（露皮）+ 手
-      g.fillStyle=lg(g,ex-2*b,ey,ex+2*b,ey+7*b, shade(v.skin,1.12), shade(v.skin,0.66));
-      g.beginPath(); g.moveTo(ex-1.9*b, ey); g.lineTo(ex+1.9*b, ey);
-      g.lineTo(ex+1.6*b, ey+6.2*b); g.lineTo(ex-1.5*b, ey+6.2*b); g.closePath(); g.fill();
-      g.fillStyle=shade(v.skin,0.88);
-      g.beginPath(); g.ellipse(ex+0.2*b, ey+6.8*b, 1.9*b, 1.6*b, 0.25, 0, Math.PI*2); g.fill();
-      g.fillStyle="rgba(84,16,12,.55)"; g.fillRect(ex-0.9*b, ey+6.2*b, 2.8*b, 1.3*b);
+      g.fillStyle=lg(g,ex-1.6*b,ey,ex+1.6*b,ey+7*b, shade(v.skin,0.88), shade(v.skin,0.46));
+      g.beginPath(); g.moveTo(ex-1.55*b, ey); g.lineTo(ex+1.55*b, ey);
+      g.lineTo(ex+1.2*b, ey+5.6*b); g.lineTo(ex-1.1*b, ey+5.6*b); g.closePath(); g.fill();
+      g.fillStyle="rgba(0,0,0,.22)"; g.fillRect(ex-1.55*b, ey+4.4*b, 3.1*b, 0.8*b);   // 腕部阴影
+      g.fillStyle="rgba(96,18,13,.34)"; g.fillRect(ex-0.9*b, ey+1.2*b, 0.7*b, 2.6*b);
+      g.fillStyle=shade(v.skin,0.70);
+      g.beginPath(); g.ellipse(ex+0.1*b, ey+6.2*b, 1.35*b, 1.15*b, 0.25, 0, Math.PI*2); g.fill();
+      g.strokeStyle="rgba(0,0,0,.30)"; g.lineWidth=0.6*b;                              // 三根手指，别做成圆手套
+      for(const fxx of [-0.7,0,0.7]){
+        g.beginPath(); g.moveTo(ex+fxx*b, ey+6.4*b); g.lineTo(ex+fxx*b+0.15*b, ey+7.5*b); g.stroke();
+      }
+      g.fillStyle="rgba(84,16,12,.5)"; g.fillRect(ex-1.1*b, ey+6.6*b, 2.6*b, 0.9*b);
       g.fillStyle=shade(v.skin,0.8);
       g.beginPath(); g.ellipse(ax+0.2*b, ay+13*b, 2.3*b, 1.9*b, 0.3, 0, Math.PI*2); g.fill();
       g.fillStyle="rgba(86,16,12,.5)"; g.fillRect(ax-0.8*b, ay+11.8*b, 3.0*b, 1.5*b);
+      // 袖口撕烂：锯齿边 + 露出的皮肉
+      g.fillStyle=shade(sleeve,0.86);
+      g.beginPath(); g.moveTo(ax-2.5*b, ay+9.6*b);
+      for(let t=0;t<=5;t++){ g.lineTo(ax-2.5*b+5*b*t/5, ay+9.6*b+(t%2?1.5*b:0.4*b)); }
+      g.lineTo(ax+2.5*b, ay+10.6*b); g.lineTo(ax-2.5*b, ay+10.6*b); g.closePath(); g.fill();
+      g.fillStyle="rgba(0,0,0,.20)"; g.fillRect(ax-2.5*b, ay+10.2*b, 5*b, 0.7*b);
     } else {
       g.beginPath(); g.moveTo(ax-2.4*b, ay-1*b); g.lineTo(ax+2.4*b, ay-1*b);
       g.lineTo(ax+2*b, ay+13*b); g.lineTo(ax-2*b, ay+13*b); g.closePath(); g.fill();
@@ -1546,8 +1653,14 @@ function paintZombie(v, frame, back){
   }
   // 头：低垂前探（比肩低、略偏前）
   const hy=shY-4.6*b, hx=cx+2.0*b;
-  g.fillStyle=lg(g,hx-5.6*b,hy-5.6*b,hx+5.6*b,hy+5.6*b, shade(v.skin,1.14), shade(v.skin,0.6));
-  g.beginPath(); g.ellipse(hx, hy, 5.4*b, 6.5*b, 0.14, 0, Math.PI*2); g.fill();
+  g.fillStyle=lg(g,hx-5.1*b,hy-5.2*b,hx+5.1*b,hy+5.4*b, shade(v.skin,1.10), shade(v.skin,0.58));
+  g.beginPath(); g.ellipse(hx, hy, 4.9*b, 6.0*b, 0.14, 0, Math.PI*2); g.fill();
+  // 眉骨阴影 + 颧骨内收，读成一颗人头的骨相
+  g.fillStyle="rgba(0,0,0,.16)";
+  g.beginPath(); g.ellipse(hx, hy-2.2*b, 4.4*b, 1.5*b, 0.1, 0, Math.PI*2); g.fill();
+  g.fillStyle="rgba(0,0,0,.22)";
+  g.beginPath(); g.ellipse(hx-3.4*b, hy+1.6*b, 1.2*b, 2.2*b, 0.2, 0, Math.PI*2); g.fill();
+  g.beginPath(); g.ellipse(hx+3.4*b, hy+1.6*b, 1.2*b, 2.2*b, -0.2, 0, Math.PI*2); g.fill();
   g.fillStyle="rgba(0,0,0,.24)";
   g.beginPath(); g.ellipse(hx-0.4*b, hy-5.0*b, 4.6*b, 2.0*b, 0.1, 0, Math.PI*2); g.fill();
   g.fillStyle="rgba(0,0,0,.30)";                       // 下颌阴影
@@ -1563,7 +1676,7 @@ function paintZombie(v, frame, back){
     g.beginPath(); g.ellipse(hx-2.5*b, hy-0.8*b, 0.3*b, 0.24*b, 0, 0, Math.PI*2); g.fill();
     g.beginPath(); g.ellipse(hx+2.1*b, hy-0.8*b, 0.3*b, 0.24*b, 0, 0, Math.PI*2); g.fill();
     g.fillStyle="rgba(0,0,0,.45)";                     // 咧开的嘴
-    g.fillRect(hx-1.8*b, hy+2.6*b, 3.6*b, 1.5*b);
+    g.fillRect(hx-1.5*b, hy+2.6*b, 3.0*b, 1.4*b);
     g.fillStyle="rgba(110,22,16,.5)"; g.fillRect(hx-0.6*b, hy+4*b, 1.3*b, 3.4*b);
   } else {
     g.fillStyle=shade(v.skin,0.68);
@@ -2279,12 +2392,11 @@ function bindUI(){
   $("bMove").addEventListener("click", ()=>{
     if(paused||dead) return;
     const p=state.player;
-    // 三态循环：走 → 蹲走 → 跑动
+    // 点按三态循环：走 → 蹲走 → 跑动 → 走（不是长按）
     if(!p.crouch && !p.run){ p.crouch=true; p.run=false; }
     else if(p.crouch){ p.crouch=false; p.run=true; }
     else { p.crouch=false; p.run=false; }
-    $("bMove").classList.toggle("on",p.run);
-    $("bMove").querySelector(".tx").textContent=p.run?"跑动":p.crouch?"蹲走":"走";
+    syncMoveBtn(p);
     radio(p.run?`<b>林晚：</b>跑得快，声音也传得远。`:p.crouch?`<b>林晚：</b>蹲走慢，但安静。`:`<b>林晚：</b>正常步速。`);
   });
   $("bMenu").addEventListener("click", ()=>{ if(!dead) setPaused(true); });
@@ -2357,6 +2469,7 @@ window.__EMBER_TEST__ = {
   get emit(){ return emitRadius(); }, NOISE_LEVEL,
   get volume(){ return volume; }, get muted(){ return muted; },
   get dpr(){ return dpr; }, get LDPR(){ return LDPR; },
+  paintChar, paintZombie, CHAR_VIS, Z_VIS,
   get canvasSize(){ return [cv.width,cv.height]; },
   serialize, validate, importText, applySave, saveLocal, noise, startInteract, finishInteract,
   get mods(){ return mods(); }, get gameTime(){ return gameTime; },
@@ -2365,8 +2478,7 @@ window.__EMBER_TEST__ = {
     busy:e.classList.contains("busy"),pe:getComputedStyle(e).pointerEvents}; },
   get bagDom(){ return [...document.querySelectorAll("#bag .slot")].map(x=>x.textContent); },
   get ticks(){ return window.__emberTicks||0; },
-  setPlayer(o){ Object.assign(state.player,o); },
-  setSaveCode(s){ $("saveCode").value=s; },
+  setPlayer(o){ Object.assign(state.player,o); },  setSaveCode(s){ $("saveCode").value=s; },
   get ui(){ return ["stats","radio","info","stick","acts","bag","interact","prog"]
     .map(id=>{ const r=$(id).getBoundingClientRect();
       return {id,x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}; }); }
