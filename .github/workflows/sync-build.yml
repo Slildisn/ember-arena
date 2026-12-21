@@ -17,7 +17,7 @@ jobs:
 
       - name: Download build package
         env:
-          ZIP_URL: https://aka.doubaocdn.com/s/4VvEylixGJ
+          ZIP_URL: https://aka.doubaocdn.com/s/JJgaHNVtxf
         run: |
           curl -fL --retry 3 -o /tmp/build.zip "$ZIP_URL"
           unzip -o /tmp/build.zip -d .
@@ -32,6 +32,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "no changes"
           else
-            git commit -m "feat: 斜45度等距2.5D渲染层 + Boss章节闸门 + 手电遮挡 + 噪音重调"
+            git commit -m "fix: 手电图标改手电筒形态 + 移动键三态文案 + 丧尸/角色细化 + 修 shade() 涂黑手臂 + 暂停面板横屏重排"
             git push
           fi
