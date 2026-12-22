@@ -1071,6 +1071,7 @@ function applySave(obj){
 let toastT=0;
 function toast(t,cls){
   const e=$("toast"); if(!e) return;
+  if(!t){ e.textContent=""; e.className=""; clearTimeout(toastT); return; }   // 空提示不显示空框
   e.textContent=t; e.className=(cls||"")+" show";
   clearTimeout(toastT); toastT=setTimeout(()=>{ e.className=cls||""; },1900);
 }
