@@ -1,12 +1,18 @@
 name: sync-build
 
-# 构建包同步：任何 push 或手动 Dispatch 都从 ZIP_URL 拉包覆盖仓库文件（用来传大于 API 写入上限的单文件）
+# 构建包同步：push / 定时 / 手动 Dispatch 都从 ZIP_URL 拉包覆盖仓库文件（用来传大于 API 单次写入上限的单文件）
 on:
   push:
+  schedule:
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: sync-build
+  cancel-in-progress: false
 
 jobs:
   sync:
