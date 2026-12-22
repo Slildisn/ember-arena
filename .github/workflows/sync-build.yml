@@ -1,11 +1,9 @@
 name: sync-build
 
-# 构建包同步：push 本文件或手动 Dispatch 都会从 ZIP_URL 拉包覆盖仓库文件
+# 构建包同步：任何 push 或手动 Dispatch 都从 ZIP_URL 拉包覆盖仓库文件（用来传大于 API 写入上限的单文件）
 on:
-  workflow_dispatch:
   push:
-    paths:
-      - '.github/workflows/sync-build.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
