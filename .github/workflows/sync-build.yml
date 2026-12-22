@@ -1,5 +1,6 @@
 name: sync-build
 
+# 构建包同步：push 本文件或手动 Dispatch 都会从 ZIP_URL 拉包覆盖仓库文件
 on:
   workflow_dispatch:
   push:
