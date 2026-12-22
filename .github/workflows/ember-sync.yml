@@ -1,6 +1,6 @@
 name: ember-sync
 
-# 重新拉包重试（CDN 预热后）
+# 构建包 → 仓库 单向同步
 on:
   push:
     branches: [main]
@@ -17,9 +17,8 @@ jobs:
 
       - name: Pull build package
         env:
-          ZIP_URL: https://aka.doubaocdn.com/s/iU5teNNORo
+          ZIP_URL: https://aka.doubaocdn.com/s/fPa342rOqZ
         run: |
-          set -x
           curl -fL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/build.zip "$ZIP_URL"
           ls -l /tmp/build.zip
           unzip -o /tmp/build.zip -d .
@@ -33,7 +32,7 @@ jobs:
           print('bundle size', len(s))
           assert 'pSave' in s and 'bSaveStart' in s and '.ab.mode-btn.on' in s, 'bundle looks stale'
           assert '#pPause .card h1{ font-size:15px' in s, 'pause compact fix missing'
-          assert 'if(!t){ e.textContent=' in s, 'empty toast fix missing'
+          assert 'function anchorDownload' in s and 'navigator.canShare' in s, 'download fix missing'
           print('bundle ok')
           PY
           git config user.name "ember-bot"
@@ -42,5 +41,5 @@ jobs:
           if git diff --cached --quiet; then
             echo "no changes"; exit 0
           fi
-          git commit -m "fix: 暂停面板矮屏一屏 + 去空提示框"
+          git commit -m "fix: 存档「下载 .json」点了没反应（移动端分享/兜底存档码 + 复制超时兜底）"
           git push
