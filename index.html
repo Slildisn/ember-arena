@@ -132,6 +132,9 @@
   .rc{ text-align:left; border:1px solid var(--line); border-radius:5px; background:rgba(16,22,22,.7);
     color:var(--ink); font:inherit; padding:8px 9px; cursor:pointer; }
   .rc.on{ border-color:var(--amber); background:rgba(90,66,24,.45); }
+  .rc.locked{ opacity:.45; cursor:not-allowed; }
+  .rc .lk{ float:right; font-size:8.5px; color:#8b958e; letter-spacing:1px; }
+  .mode-btn.on{ border-color:var(--amber); color:var(--amber); background:rgba(217,169,79,.1); }
   .rc .nm{ font-size:13px; font-weight:600; letter-spacing:1px; }
   .rc .rl{ font-size:10px; color:var(--amber); margin:2px 0 4px; }
   .rc .ds{ font-size:9.5px; line-height:1.5; color:#9eaaa2; }
@@ -238,6 +241,12 @@
          十年后旧城区断联，幸存者据点缺药、缺电。林晚重建了调度网，派拾荒小队回访四处旧战场——
          <span class="acc">死寂街区、地下铁入口、废弃商场、断桥旧址</span>——搜刮物资，恢复旧电台与电闸，把东西带回去。<br>
          这里没有波次防守，也没有英雄。放轻脚步，别开太久的手电，尸群会循着声音过来。</p>
+      <div class="sec-t">模式</div>
+      <div class="row" id="modeRow" style="margin-top:0">
+        <button class="ab ghost mode-btn on" id="mSurvival">生存模式 · 小队搜刮</button>
+        <button class="ab ghost mode-btn" id="mStory">故事模式 · 秦野线「十年之约」</button>
+      </div>
+      <p id="storyIntro" class="vtx" style="display:none">秦野垂直切片：搜刮与旧电台 → 断桥撤离记录 → 撤离圈遗物与林晚独白 → 重装巨怪苏醒 → 带档案撤离 → 结算。暂只开放秦野，跑通后按模板扩至 10 人。</p>
       <div class="sec-t">选择出战者 · 10 人 <span style="font-size:10px;color:#8b958e;letter-spacing:0">｜ 林晚 · 无线电调度 NPC</span></div>
       <div class="grid" id="rosterGrid"></div>
       <div class="row">
@@ -767,6 +776,8 @@ function renderBag(){
 
 // ===================== 存档 =====================
 const SAVE_KEY = "ember_after10_save";
+const SAVE_KEY_STORY = "ember_after10_save_story";
+function saveKey(){ return (state && state.mode==="story") ? SAVE_KEY_STORY : SAVE_KEY; }
 // v1 → v2 升级：补 mode/characterId/storyStage/clues/storyFlags，其余字段不动；v2 仅做 id 对齐
 function normalizeSave(obj){
   if(!obj || typeof obj!=="object") return obj;
@@ -798,7 +809,7 @@ function serialize(){
   s.checksum=fnv(JSON.stringify(s));
   return s;
 }
-function saveLocal(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(serialize())); }catch(_){} }
+function saveLocal(){ try{ localStorage.setItem(saveKey(), JSON.stringify(serialize())); }catch(_){} }
 function validate(obj){
   if(!obj || typeof obj!=="object") return "不是合法存档对象";
   if(obj.version!==1 && obj.version!==2) return "存档版本不匹配（需要 v1/v2）";
@@ -892,7 +903,7 @@ function setPaused(v){
 }
 function refreshSaveMeta(){
   const el=$("saveMeta"); if(!el) return;
-  let raw=null; try{ raw=localStorage.getItem(SAVE_KEY); }catch(_){}
+  let raw=null; try{ raw=localStorage.getItem(saveKey()); }catch(_){}
   if(!raw){ el.textContent="本地自动存档：无（关掉标签页就会丢，先导出存档码）"; return; }
   let o=null; try{ o=JSON.parse(raw); }catch(_){}
   const t=o&&o.ts?new Date(o.ts).toLocaleString("zh-CN"):"—";
@@ -918,14 +929,28 @@ function switchChar(id){
   syncRosterOn(id); renderBag(); setPaused(true); saveLocal();
   radio(`<b>林晚：</b>调度变更，${ROSTER.find(r=>r.id===id).name}接手当前路线。`);
 }
+let startMode = "survival";
+function setStartMode(m){
+  startMode = (m==="story") ? "story" : "survival";
+  const on = startMode==="story";
+  $("mSurvival").classList.toggle("on", !on);
+  $("mStory").classList.toggle("on", on);
+  const si=$("storyIntro"); if(si) si.style.display = on ? "" : "none";
+  renderRoster();
+}
 function renderRoster(){
-  const cur = state ? state.charId : ROSTER[0].id;
+  const cur = state ? state.charId : (startMode==="story" ? "qinye" : ROSTER[0].id);
   ["rosterGrid","pauseRoster"].forEach(gid=>{
     const g=$(gid); if(!g) return; g.innerHTML="";
     ROSTER.forEach(r=>{
-      const b=document.createElement("button"); b.className="rc"+(r.id===cur?" on":""); b.dataset.id=r.id;
-      b.innerHTML=`<div class="nm" style="color:${r.color}">${r.name} <span style="font-size:10px;color:#8b958e">${r.age}</span></div><div class="rl">${r.role}</div><div class="ds">${r.desc}</div>`;
-      b.addEventListener("click",()=>{ if(gid==="pauseRoster" && started && !dead) switchChar(r.id); else syncRosterOn(r.id); });
+      // 故事模式开局面板：垂直切片暂只开放秦野，其余标「故事待扩」
+      const locked = (gid==="rosterGrid" && startMode==="story" && r.id!=="qinye");
+      const b=document.createElement("button"); b.className="rc"+(r.id===cur?" on":"")+(locked?" locked":""); b.dataset.id=r.id;
+      b.innerHTML=`<div class="nm" style="color:${r.color}">${r.name} <span style="font-size:10px;color:#8b958e">${r.age}</span>${locked?'<span class="lk">故事待扩</span>':''}</div><div class="rl">${r.role}</div><div class="ds">${r.desc}</div>`;
+      b.addEventListener("click",()=>{
+        if(locked) return;
+        if(gid==="pauseRoster" && started && !dead) switchChar(r.id); else syncRosterOn(r.id);
+      });
       g.appendChild(b);
     });
   });
@@ -2388,15 +2413,22 @@ function loop(ts){
 // ===================== 启动 / 事件绑定 =====================
 function bindUI(){
   renderRoster(); bindStick();
+  $("mSurvival").addEventListener("click", ()=>setStartMode("survival"));
+  $("mStory").addEventListener("click", ()=>setStartMode("story"));
   $("bStart").addEventListener("click", ()=>{
     const sel=$("rosterGrid .rc.on");
-    const id=sel?sel.dataset.id:ROSTER[0].id;
+    const id=(startMode==="story") ? "qinye" : (sel?sel.dataset.id:ROSTER[0].id);
+    const key=(startMode==="story") ? SAVE_KEY_STORY : SAVE_KEY;
     let loaded=false;
     try{
-      const raw=localStorage.getItem(SAVE_KEY);
-      if(raw){ const o=JSON.parse(raw); if(!validate(o) || o.charId===id){ state=normalizeSave(o); loaded=true; } }
+      const raw=localStorage.getItem(key);
+      if(raw){
+        const o=JSON.parse(raw);
+        const oMode=(o && o.mode==="story") ? "story" : "survival";
+        if(!validate(o) || (o.charId===id && oMode===startMode)){ state=normalizeSave(o); loaded=true; }
+      }
     }catch(_){}
-    state = loaded ? state : freshState(id);
+    state = loaded ? state : freshState(id, startMode);
     srand(state.seed); buildMap();
     state.player.x=loaded?state.player.x:3.5*TS;
     state.player.y=loaded?state.player.y:15*TS;
@@ -2405,7 +2437,9 @@ function bindUI(){
     renderBag(); resize(); tryFullscreen();
     radio(loaded
       ? `<b>林晚：</b>信号接上了，接着上回的路线走。据点还缺药缺电。`
-      : `<b>林晚：</b>这里是据点调度。十年了，旧城区的电闸和药柜还在原处。放轻脚步，把东西带回来。（绿圈=可交互目标，琥珀虚线圈=声音传播）`);
+      : (startMode==="story"
+        ? `<b>林晚：</b>秦野，收到吗？我是林晚。据点药柜见底了，断桥方向昨夜收到旧车队电台的信号——十年了，那不该还有电。你去看看：搜刮物资，恢复旧电台，把能带的东西都带回来。放轻脚步，那里现在不属于我们。（绿圈=可交互目标，琥珀虚线圈=声音传播）`
+        : `<b>林晚：</b>这里是据点调度。十年了，旧城区的电闸和药柜还在原处。放轻脚步，把东西带回来。（绿圈=可交互目标，琥珀虚线圈=声音传播）`));
     syncActionLabels(); syncRosterOn(state.charId);
     saveLocal();
   });
@@ -2435,7 +2469,7 @@ function bindUI(){
   $("bMenu").addEventListener("click", ()=>{ if(!dead) setPaused(true); });
   $("bResume").addEventListener("click", ()=>{ $("pConfirm").classList.remove("show"); setPaused(false); });
   $("bAbandon").addEventListener("click", ()=>{
-    try{ localStorage.removeItem(SAVE_KEY); }catch(_){}
+    try{ localStorage.removeItem(saveKey()); }catch(_){}
     state=freshState(state.charId); srand(state.seed); buildMap();
     state.player.x=3.5*TS; state.player.y=15*TS;
     renderBag(); syncActionLabels(); setPaused(false); saveLocal(); radio("<b>林晚：</b>旧档清了，从头再走一遍。");
@@ -2472,7 +2506,7 @@ function bindUI(){
     pendingSave=null; $("pConfirm").classList.remove("show"); showPanel("pPause"); msg("已取消，当前档未改动","");
   });
   $("bRetry").addEventListener("click", ()=>{
-    try{ localStorage.removeItem(SAVE_KEY); }catch(_){}
+    try{ localStorage.removeItem(saveKey()); }catch(_){}
     state=freshState(state.charId); srand(state.seed); buildMap();
     state.player.x=3.5*TS; state.player.y=15*TS;
     dead=false; gameTime=0; renderBag(); syncActionLabels(); setPaused(false); saveLocal();
@@ -2497,6 +2531,7 @@ window.__EMBER_TEST__ = {
   get safehouse(){ return safehouse; }, ROSTER, ITEMS, DISPATCH, LANDMARKS, RESTORE,
   get boss(){ return boss; }, get shake(){ return shake; }, BOSS, spawnBoss, wakeBoss, updateBoss,
   setPaused, tryWakeBoss, bossGateOpen, bossDevOpen, switchChar,
+  get startMode(){ return startMode; }, setStartMode, saveKey,
   get flashPoly(){ return flashPoly; }, get envNz(){ return envNzS; },
   get decor(){ return decor||[]; },
   get emit(){ return emitRadius(); }, NOISE_LEVEL,
