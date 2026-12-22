@@ -312,6 +312,17 @@
         <a class="ab ghost" href="https://slildisn.github.io/" style="text-decoration:none">返回 CYRENE 主站</a></div>
     </div>
   </div>
+
+  <!-- 故事结算 · 三结局 -->
+  <div class="panel" id="pEnd">
+    <div class="card">
+      <h1 id="endTitle">撤离成功</h1>
+      <div class="en">DECADE PROMISE · MISSION COMPLETE</div>
+      <p id="endText"></p>
+      <div class="row"><button class="ab" id="bEndBack">回到选角页 ▸</button>
+        <a class="ab ghost" href="https://slildisn.github.io/" style="text-decoration:none">返回 CYRENE 主站</a></div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -704,6 +715,10 @@ function nearestInteractive(){
   barricades.forEach(o=>{ const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"push",o};} });
   decor.forEach(o=>{ if(!o.restore||o.restored) return; const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"restore",o};} });
   decor.forEach(o=>{ if(!o.relic||o.taken) return; const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"relic",o};} });
+  if(state.mode==="story" && state.storyStage===5){
+    const ring = decor.find(o=>o.kind==="ring");
+    if(ring){ const d=dist(p.x,p.y,ring.x,ring.y); if(d<bd){bd=d;best={type:"escape",o:ring};} }
+  }
   // 安全屋休整仅在附近没有更近的实体目标时出现，避免抢占拾取/搜刮
   const sd = dist(p.x,p.y,safehouse.x,safehouse.y);
   if(sd<bd && !best){ bd=sd; best={type:"safe",o:safehouse}; }
@@ -719,6 +734,7 @@ function startInteract(){
   if(t.type==="push") dur *= (m.barricade||1);
   if(t.type==="restore") dur = 1.8*(m.repair||m.hack||1);   // 陆鸣/小凯更快
   if(t.type==="relic") dur = 1.0;
+  if(t.type==="escape") dur = 3.0;
   act = { ...t, t:0, dur };
   sfx("拾取");                       // 明确按键反馈：读条已开始
   updateInteractHint();
@@ -771,6 +787,13 @@ function finishInteract(){
     if(!state.clues.includes(o.id)) state.clues.push(o.id);
     noise(p.x,p.y,45,"拾取");
     radio(`<b>林晚：</b>${o.label}收到了。${o.hint}`);
+  } else if(a.type==="escape"){
+    if(state.mode==="story" && state.storyStage===5){
+      state.storyStage=6;
+      saveLocal();
+      radio("<b>林晚：</b>信号收到，接应点已亮灯。欢迎回家，秦野。");
+      showEndPanel();
+    }
   } else if(a.type==="safe"){
     if(safehouse.uses<=0){ radio("<b>林晚：</b>这处安全屋已经用尽，别再折返了。"); return; }
     safehouse.uses--; state.safeUses=safehouse.uses;
@@ -817,6 +840,9 @@ function checkStory(dt){
   if(storyCheckT < 0.5) return;   // 节流：每 0.5s 判定一次
   storyCheckT = 0;
   const p=state.player, st=state.storyStage;
+  if(st>=1 && st<=5 && !state.storyFlags.chased){
+    if(zombies.some(z=>z.state==="chase") || (boss && boss.state==="hunt" && dist(boss.x,boss.y,p.x,p.y)<BOSS.sight)) state.storyFlags.chased=true;
+  }
   if(st===1 && state.looted.length>=2 && state.restored.includes("radio")) advanceStory(2);
   else if(st===2 && state.visited.includes("断桥旧址")) advanceStory(3);
   else if(st===3 && state.clues.includes("relic_photo")) advanceStory(4);
@@ -829,6 +855,24 @@ function advanceStory(n){
   const m=STORY_MONOLOGUE[n];
   if(m) { radio(`<b>林晚（独白）：</b>${m}`); radioT=11; }
   updateInteractHint();
+}
+function showEndPanel(){
+  const S=state;
+  const full=S.clues.length>=RELICS.length;
+  const allRestored=S.restored.length>=RESTORE.length;
+  let title, text, endingId;
+  if(full && !S.storyFlags.chased){ endingId="ghost"; title="结局 · 鬼影";
+    text="全程零追击，四件遗物一件不少。秦野把十年的账一次还清——林晚在电台那头沉默了很久，只说了两个字：「回来。」";
+  } else if(full && allRestored){ endingId="true"; title="真结局 · 十年之约";
+    text="四件遗物、电台与电闸，一样不缺。秦野带着档案走下断桥，林晚的独白在频段里落定：「十年之约，兑现了。」";
+  } else { endingId="escape"; title="结局 · 生还";
+    text="秦野带着物资回到撤离圈。有些东西留在了断桥上——下一趟，把它们都找回来。";
+  }
+  S.storyFlags.ending=endingId;
+  const mm=Math.floor(gameTime/60), ss=Math.floor(gameTime%60);
+  $("endTitle").textContent=title;
+  $("endText").innerHTML=`${text}<br><br>用时 <b>${mm}分${String(ss).padStart(2,"0")}秒</b> · 搜刮 <b>${S.looted.length}</b> 处 · 遗物 <b>${S.clues.length}/${RELICS.length}</b> · 电台/电闸 <b>${S.restored.length}/${RESTORE.length}</b> · 据点物资 <b>${S.baseSupplies}</b> 件`;
+  showPanel("pEnd");
 }
 
 // ===================== 存档 =====================
@@ -950,7 +994,7 @@ function importText(txt){
 // ===================== UI / 面板 =====================
 let radioT = 0;
 function radio(html){ const e=$("radio"); e.innerHTML=html; e.classList.add("on"); radioT=6; }
-function showPanel(id){ ["pStart","pPause","pConfirm","pDead"].forEach(k=>$(k).classList.toggle("show",k===id)); }
+function showPanel(id){ ["pStart","pPause","pConfirm","pDead","pEnd"].forEach(k=>$(k).classList.toggle("show",k===id)); }
 function setPaused(v){
   paused=v;
   showPanel(v ? ($("pConfirm").classList.contains("show")?"pConfirm":"pPause") : "");
@@ -1069,7 +1113,7 @@ function updateInteractHint(){
     const pct=clamp(Math.floor(act.t/act.dur*100),0,100);
     const doing = act.type==="pick"?`拾取 ${ITEMS[act.o.item].nm}` : act.type==="loot"?"搜刮容器"
       : act.type==="door"?"开关门" : act.type==="push"?"推开路障"
-      : act.type==="restore"?`恢复${act.o.label}` : act.type==="relic"?`拾取遗物 ${act.o.label}` : "安全屋休整";
+      : act.type==="restore"?`恢复${act.o.label}` : act.type==="relic"?`拾取遗物 ${act.o.label}` : act.type==="escape"?"发起撤离" : "安全屋休整";
     e.textContent=`⏳ 正在${doing} · ${pct}%（读条完成后自动结算）`;
     e.classList.add("on","busy"); e.style.setProperty("--p",pct+"%");
     bi.classList.add("ready");
@@ -1081,16 +1125,16 @@ function updateInteractHint(){
     if(lastHintTx!=="交互"){ bi.querySelector(".tx").textContent="交互"; lastHintTx="交互"; } return; }
   const label = t.type==="loot" ? "搜刮容器" : t.type==="pick" ? `拾取 ${ITEMS[t.o.item].nm}`
     : t.type==="door" ? (t.o.open?"关门":"开门") : t.type==="push" ? "推开路障"
-    : t.type==="restore" ? `恢复${t.o.label}` : t.type==="relic" ? `遗物 · ${t.o.label}` : `安全屋休整（剩 ${safehouse.uses} 次）`;
+    : t.type==="restore" ? `恢复${t.o.label}` : t.type==="relic" ? `遗物 · ${t.o.label}` : t.type==="escape" ? "发起撤离（带档案回据点）" : `安全屋休整（剩 ${safehouse.uses} 次）`;
   // 动作词跟随当前目标：以前一律写“点此拾取”，休整/开门/推路障时文案是错的
   const actWord = t.type==="pick" ? "点此拾取" : t.type==="loot" ? "点此搜刮"
     : t.type==="door" ? (t.o.open?"点此关门":"点此开门") : t.type==="push" ? "点此推开"
-    : t.type==="restore" ? "点此恢复" : t.type==="relic" ? "点此拾取" : "点此休整";
+    : t.type==="restore" ? "点此恢复" : t.type==="relic" ? "点此拾取" : t.type==="escape" ? "点此撤离" : "点此休整";
   e.textContent=`▸ ${label}（${actWord} / 右下交互键）`; e.classList.add("on");
   bi.classList.add("ready");
   const tx = t.type==="loot"?"搜刮" : t.type==="pick"?"拾取"
     : t.type==="door"?(t.o.open?"关门":"开门") : t.type==="push"?"推开"
-    : t.type==="restore"?"恢复" : t.type==="relic"?"拾取" : "休整";
+    : t.type==="restore"?"恢复" : t.type==="relic"?"拾取" : t.type==="escape"?"撤离" : "休整";
   if(tx!==lastHintTx){ bi.querySelector(".tx").textContent=tx; lastHintTx=tx; }
 }
 function updateZombies(dt){
@@ -1163,7 +1207,7 @@ function updateZombies(dt){
 function die(){
   if(dead) return;
   dead=true; paused=true;
-  try{ localStorage.removeItem(SAVE_KEY); }catch(_){}
+  try{ localStorage.removeItem(saveKey()); }catch(_){}
   $("deadText").innerHTML=`拾荒者倒在这片十年后的旧战场。林晚的调度网里，这条信号被划掉了。<br>
     存活 <b>${Math.floor(gameTime)}</b> 秒 · 搜刮 <b>${state.looted.length}</b> 处 · 带回据点物资 <b>${state.baseSupplies}</b> 件。<br>
     <span class="acc">硬核删档：本地存档已清除。</span>`;
@@ -2483,7 +2527,8 @@ function bindUI(){
       if(raw){
         const o=JSON.parse(raw);
         const oMode=(o && o.mode==="story") ? "story" : "survival";
-        if(!validate(o) || (o.charId===id && oMode===startMode)){ state=normalizeSave(o); loaded=true; }
+        const cleared = oMode==="story" && Number(o.storyStage)>=6;   // 已撤离/已结算的档不续，开新故事
+        if(!cleared && (!validate(o) || (o.charId===id && oMode===startMode))){ state=normalizeSave(o); loaded=true; }
       }
     }catch(_){}
     state = loaded ? state : freshState(id, startMode);
@@ -2526,6 +2571,11 @@ function bindUI(){
   });
   $("bMenu").addEventListener("click", ()=>{ if(!dead) setPaused(true); });
   $("bResume").addEventListener("click", ()=>{ $("pConfirm").classList.remove("show"); setPaused(false); });
+  $("bEndBack").addEventListener("click", ()=>{
+    if(state){ state.storyStage=7; saveLocal(); }
+    started=false; dead=false; paused=false;
+    showPanel("pStart"); setStartMode(startMode);
+  });
   $("bAbandon").addEventListener("click", ()=>{
     try{ localStorage.removeItem(saveKey()); }catch(_){}
     state=freshState(state.charId); srand(state.seed); buildMap();
@@ -2590,7 +2640,7 @@ window.__EMBER_TEST__ = {
   get boss(){ return boss; }, get shake(){ return shake; }, BOSS, spawnBoss, wakeBoss, updateBoss,
   setPaused, tryWakeBoss, bossGateOpen, bossDevOpen, switchChar,
   get startMode(){ return startMode; }, setStartMode, saveKey,
-  RELICS, STORY_GOAL, STORY_MONOLOGUE, checkStory, advanceStory,
+  RELICS, STORY_GOAL, STORY_MONOLOGUE, checkStory, advanceStory, showEndPanel,
   get flashPoly(){ return flashPoly; }, get envNz(){ return envNzS; },
   get decor(){ return decor||[]; },
   get emit(){ return emitRadius(); }, NOISE_LEVEL,
