@@ -251,6 +251,13 @@
   @media (max-height:372px){
     #pStart .card .en{ display:none; }
     #pStart .card > p:first-of-type{ max-height:2.6em; }
+    /* 暂停面板矮屏：出战者只留名字，省出两行高度让「继续行动」一屏可见 */
+    #pPause .card h1{ font-size:15px; letter-spacing:1px; }
+    #pPause .card .en{ display:none; }
+    #pPause .card p{ margin:1px 0; line-height:1.4; }
+    #pPause #pauseRoster{ margin:1px 0; gap:2px; }
+    #pPause #pauseRoster .rc{ padding:2px 4px; }
+    #pPause #pauseRoster .rc .rl{ display:none; }
   }
   /* 超矮屏（如 640×320）：简介整段收起，只留标题/模式/选角/操作 */
   @media (max-height:340px){
@@ -262,6 +269,12 @@
     #pStart .grid .rc .nm{ font-size:11px; }
     #pStart #homeSaveInfo{ display:none; }
     #pSave .card > .row, #pStart .card > .row:last-of-type{ padding:3px 0 1px; }
+    #pPause .card{ padding:4px 10px; }
+    #pPause .sec-t{ margin:2px 0 1px; padding-top:3px; }
+    #pPause #pauseSummary{ font-size:9.6px; max-height:2.6em; overflow:hidden; }
+    #pPause #pauseSaveMeta{ font-size:9px; }
+    #pPause .vol-row{ margin-top:1px; }
+    #pPause .card > .row{ margin-top:4px !important; padding:2px 0 1px; }
   }
 </style>
 </head>
