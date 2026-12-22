@@ -971,7 +971,11 @@ function updateInteractHint(){
   const label = t.type==="loot" ? "搜刮容器" : t.type==="pick" ? `拾取 ${ITEMS[t.o.item].nm}`
     : t.type==="door" ? (t.o.open?"关门":"开门") : t.type==="push" ? "推开路障"
     : t.type==="restore" ? `恢复${t.o.label}` : `安全屋休整（剩 ${safehouse.uses} 次）`;
-  e.textContent=`▸ ${label}（点此拾取 / 右下交互键）`; e.classList.add("on");
+  // 动作词跟随当前目标：以前一律写“点此拾取”，休整/开门/推路障时文案是错的
+  const actWord = t.type==="pick" ? "点此拾取" : t.type==="loot" ? "点此搜刮"
+    : t.type==="door" ? (t.o.open?"点此关门":"点此开门") : t.type==="push" ? "点此推开"
+    : t.type==="restore" ? "点此恢复" : "点此休整";
+  e.textContent=`▸ ${label}（${actWord} / 右下交互键）`; e.classList.add("on");
   bi.classList.add("ready");
   const tx = t.type==="loot"?"搜刮" : t.type==="pick"?"拾取"
     : t.type==="door"?(t.o.open?"关门":"开门") : t.type==="push"?"推开"
