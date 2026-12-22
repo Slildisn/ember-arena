@@ -419,9 +419,11 @@ const ITEMS = {
   batt:  { ic:"🔋", nm:"电池",   w:0.7, use:"batt" }
 };
 let state = null;
-function freshState(charId){
+function freshState(charId, mode){
+  mode = (mode==="story") ? "story" : "survival";
   return {
-    version:1, ts:Date.now(), checksum:"", seed:20261220, charId,
+    version:2, ts:Date.now(), checksum:"", seed:20261220, charId,
+    mode, characterId:charId, storyStage:0, clues:[], storyFlags:{},
     visited:["死寂街区"], baseSupplies:0, safeUses:2,
     player:{ x:0,y:0, hp:100, hunger:100, thirst:100, fatigue:0, pain:0,
       inv:[null,null,null,null], flash:false, battery:100, crouch:false, run:false, dir:0 },
@@ -765,6 +767,26 @@ function renderBag(){
 
 // ===================== 存档 =====================
 const SAVE_KEY = "ember_after10_save";
+// v1 → v2 升级：补 mode/characterId/storyStage/clues/storyFlags，其余字段不动；v2 仅做 id 对齐
+function normalizeSave(obj){
+  if(!obj || typeof obj!=="object") return obj;
+  if(obj.version!==1){
+    if(obj.version===2){
+      if(!obj.characterId) obj.characterId=obj.charId;
+      if(obj.charId!==obj.characterId) obj.charId=obj.characterId;
+    }
+    return obj;
+  }
+  obj.version=2;
+  if(obj.mode!=="survival" && obj.mode!=="story") obj.mode="survival";
+  if(!obj.characterId) obj.characterId=obj.charId;
+  if(!ROSTER.some(r=>r.id===obj.characterId)) obj.characterId=obj.charId;
+  obj.charId=obj.characterId;
+  if(!Number.isFinite(obj.storyStage)) obj.storyStage=0;
+  if(!Array.isArray(obj.clues)) obj.clues=[];
+  if(!obj.storyFlags || typeof obj.storyFlags!=="object" || Array.isArray(obj.storyFlags)) obj.storyFlags={};
+  return obj;
+}
 function serialize(){
   const s = JSON.parse(JSON.stringify(state));
   s.player.x=+s.player.x.toFixed(1); s.player.y=+s.player.y.toFixed(1);
@@ -779,7 +801,7 @@ function serialize(){
 function saveLocal(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(serialize())); }catch(_){} }
 function validate(obj){
   if(!obj || typeof obj!=="object") return "不是合法存档对象";
-  if(obj.version!==1) return "存档版本不匹配（需要 v1）";
+  if(obj.version!==1 && obj.version!==2) return "存档版本不匹配（需要 v1/v2）";
   const ck=obj.checksum; obj.checksum="";
   const ok = fnv(JSON.stringify(obj))===ck;
   obj.checksum=ck;
@@ -789,6 +811,13 @@ function validate(obj){
   if(!Array.isArray(obj.looted)||!Array.isArray(obj.doors)||!Array.isArray(obj.barricades)) return "地图状态结构损坏";
   if(!ROSTER.some(r=>r.id===obj.charId)) return "角色 id 未知";
   if(obj.restored!==undefined && !Array.isArray(obj.restored)) return "恢复点状态结构损坏";
+  if(obj.version===2){
+    if(obj.mode!=="survival" && obj.mode!=="story") return "故事模式字段损坏";
+    if(!ROSTER.some(r=>r.id===obj.characterId)) return "故事角色 id 未知";
+    if(!Number.isFinite(obj.storyStage)) return "故事进度结构损坏";
+    if(!Array.isArray(obj.clues)) return "故事线索结构损坏";
+    if(!obj.storyFlags || typeof obj.storyFlags!=="object" || Array.isArray(obj.storyFlags)) return "故事旗标结构损坏";
+  }
   return null;
 }
 function syncActionLabels(){
@@ -807,7 +836,7 @@ function syncMoveBtn(p){
   b.title = `移动模式：点按切换 走 → 蹲走 → 跑动（当前：${mode}）`;
 }
 function applySave(obj){
-  state=obj; srand(state.seed);
+  state=normalizeSave(obj); srand(state.seed);
   buildMap();
   state.player.x = state.player.x || 3.5*TS;
   state.player.y = state.player.y || 15*TS;
@@ -2365,7 +2394,7 @@ function bindUI(){
     let loaded=false;
     try{
       const raw=localStorage.getItem(SAVE_KEY);
-      if(raw){ const o=JSON.parse(raw); if(!validate(o) || o.charId===id){ state=o; loaded=true; } }
+      if(raw){ const o=JSON.parse(raw); if(!validate(o) || o.charId===id){ state=normalizeSave(o); loaded=true; } }
     }catch(_){}
     state = loaded ? state : freshState(id);
     srand(state.seed); buildMap();
@@ -2476,6 +2505,7 @@ window.__EMBER_TEST__ = {
   paintChar, paintZombie, CHAR_VIS, Z_VIS,
   get canvasSize(){ return [cv.width,cv.height]; },
   serialize, validate, importText, applySave, saveLocal, noise, startInteract, finishInteract,
+  normalizeSave, freshState,
   get mods(){ return mods(); }, get gameTime(){ return gameTime; },
   get act(){ return act; }, get stick(){ return stick; }, nearestInteractive, rectSolid,
   get hint(){ const e=$("interact"); return {text:e.textContent,on:e.classList.contains("on"),
