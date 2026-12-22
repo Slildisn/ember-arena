@@ -50,6 +50,12 @@
 - 新增 `restore` 交互：旧电台 / 旧电闸读条恢复，陆鸣（`repair`）、小凯（`hack`）加速，完成后林晚广播、记入存档、产生噪音。
 - `ROSTER` 保持 10 人可配置对象；`DISPATCH`（林晚）、`LANDMARKS`、`RESTORE` 同样为配置对象。
 
+### 源码基准（2026-12-21 起）
+
+- **仓库里的 `index.html` 是唯一源码基准**：所有改动直接改它，一个逻辑改动一个 commit。
+- 旧的 `.github/workflows/sync-build.yml`（从 `aka.doubaocdn.com` 拉构建包覆盖 `index.html` 再 push）**已移除**，避免外部包把仓库改动盖掉。
+- 只保留 `.github/workflows/backup-index.yml`：**仅手动触发**，只把当前源码打包成 Actions artifact，不下载外部包、不覆盖文件、不 push。
+
 ### 2026-12-21 小修
 
 - **修着色 bug**：`shade()` 原只认 `#rrggbb`，传入 `rgb()/rgba()` 会被解析成黑色，导致丧尸上臂被涂成黑三角；现兼容 `rgb()/rgba()` 并保留 alpha。
