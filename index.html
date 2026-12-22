@@ -134,7 +134,7 @@
   .rc.on{ border-color:var(--amber); background:rgba(90,66,24,.45); }
   .rc.locked{ opacity:.45; cursor:not-allowed; }
   .rc .lk{ float:right; font-size:8.5px; color:#8b958e; letter-spacing:1px; }
-  .mode-btn.on{ border-color:var(--amber); color:var(--amber); background:rgba(217,169,79,.1); }
+
   .sg{ color:var(--amber); }
   .rc .nm{ font-size:13px; font-weight:600; letter-spacing:1px; }
   .rc .rl{ font-size:10px; color:var(--amber); margin:2px 0 4px; }
@@ -144,6 +144,26 @@
     background:rgba(217,169,79,.1); font:inherit; font-size:12.5px; letter-spacing:1px;
     padding:9px 18px; border-radius:4px; }
   .ab.ghost{ border-color:var(--line); color:var(--dim); background:transparent; }
+  /* 模式选择：未选=压暗描边，选中=金色描边+底色+角标「当前」，一眼能看出选了哪个 */
+  .ab.mode-btn{ position:relative; border-color:rgba(150,170,160,.3); color:#8b958e; background:rgba(16,22,22,.5); }
+  .ab.mode-btn.on{ border-color:var(--amber); color:#f7e6bd; font-weight:600;
+    background:linear-gradient(180deg,rgba(217,169,79,.3),rgba(217,169,79,.1));
+    box-shadow:0 0 0 1px rgba(217,169,79,.5) inset, 0 0 16px rgba(217,169,79,.18); }
+  .ab.mode-btn.on::before{ content:"✓ "; color:var(--amber); font-weight:700; }
+  .ab.mode-btn.on::after{ content:"当前"; position:absolute; top:-9px; right:5px; font-size:9px; line-height:1.5;
+    letter-spacing:1px; color:#1a1408; background:var(--amber); padding:0 5px; border-radius:3px; }
+  #modeNow{ font-size:11.5px; color:var(--dim); margin-top:6px; }
+  #modeNow b{ color:var(--amber); }
+  /* 存档管理面板（首页与暂停面板共用同一个弹窗） */
+  .save-hd{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  #bSaveClose{ border:1px solid var(--line); background:transparent; color:#a9b7ae; font:inherit; font-size:12px;
+    line-height:1; padding:7px 9px; border-radius:4px; cursor:pointer; }
+  #bSaveClose:active{ background:var(--line); }
+  .dangerbtn{ border-color:#a8493c !important; color:#e7887a !important; background:rgba(168,73,60,.12) !important; }
+  .dangerbtn.on{ background:#a8493c !important; color:#180d0a !important; font-weight:700; }
+  #pSave .card{ width:min(720px,100%); }
+  #saveProg{ font-size:11px; color:#9fb6ab; }
+  #saveProg b{ color:var(--amber); }
   .ab:active{ background:var(--amber); color:#0b0d0c; }
   .home{ position:absolute; top:calc(env(safe-area-inset-top,0px) + 12px);
     right:calc(env(safe-area-inset-right,0px) + 16px); font-size:11.5px; letter-spacing:1px;
@@ -168,6 +188,12 @@
   .vol-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; }
   #volBar{ flex:1; min-width:110px; height:5px; accent-color:var(--amber); }
   .vtx{ font-size:11px; color:var(--dim); letter-spacing:1px; }
+  #toast{ position:fixed; left:50%; top:11%; transform:translateX(-50%); z-index:60; pointer-events:none;
+    max-width:78%; text-align:center; font-size:12px; line-height:1.5; color:#e4ece6;
+    background:rgba(8,12,12,.94); border:1px solid var(--line); border-radius:5px; padding:7px 14px;
+    opacity:0; transition:opacity .18s; }
+  #toast.show{ opacity:1; } #toast.ok{ color:#9ce59a; border-color:rgba(140,220,140,.35); }
+  #toast.bad{ color:#f0a091; border-color:rgba(224,120,100,.4); }
   @media (max-height:520px){
     .panel{ padding-top:calc(env(safe-area-inset-top,0px) + 8px);
       padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px); }
@@ -198,6 +224,44 @@
     .vol-row{ margin-top:2px; } #pPause .row{ margin-top:6px !important; }
     #pPause .card > .row{ position:sticky; bottom:-6px; z-index:2;
       background:rgba(12,17,18,.97); padding:4px 0 2px; }
+    /* 选角页短屏：压掉长简介与角色描述，操作行吸底，保证「回访旧城区」永远看得见 */
+    #pStart .card > p:first-of-type{ font-size:10px; line-height:1.4; max-height:3.8em; overflow:hidden; margin:3px 0 4px; }
+    #pStart .grid{ margin:5px 0; } #pStart .grid .rc .ds{ display:none; }
+    #pStart .grid .rc .rl{ margin:0; font-size:8.6px; }
+    #pStart .sec-t{ margin:5px 0 3px; padding-top:5px; }
+    #pStart #modeNow{ font-size:10.5px; margin-top:4px; }
+    #pStart #storyIntro{ font-size:9.6px; line-height:1.4; max-height:2.8em; overflow:hidden; margin:3px 0 0; }
+    #pStart .card > .row:last-of-type{ position:sticky; bottom:-6px; z-index:2;
+      background:rgba(12,17,18,.97); padding:4px 0 2px; }
+    #pStart #homeSaveInfo{ font-size:10px; margin-top:5px; }
+    /* 存档管理弹窗短屏 */
+    #pSave .card{ padding:6px 12px; } #pSave .card h1{ font-size:16px; }
+    #pSave #saveProg{ font-size:10.5px; margin-top:5px !important; }
+    #pSave .save-row{ gap:6px; margin-top:6px !important; }
+    #pSave #saveCode{ min-height:26px; height:26px; font-size:10px; }
+    #pSave #msg{ min-height:0; margin-top:3px; font-size:10.5px; }
+    #pSave #saveMeta{ margin:-1px 0 3px !important; font-size:9.6px; }
+    #pSave .sec-t{ margin:4px 0 2px; padding-top:4px; }
+    #pSave .card > .row{ position:sticky; bottom:-6px; z-index:2; background:rgba(12,17,18,.97); padding:4px 0 2px; }
+  }
+  /* 375 高的主流横屏：故事简介收进模式行文案，别把选角/按钮挤下去 */
+  @media (max-height:400px){
+    #pStart #storyIntro{ display:none; }
+  }
+  @media (max-height:372px){
+    #pStart .card .en{ display:none; }
+    #pStart .card > p:first-of-type{ max-height:2.6em; }
+  }
+  /* 超矮屏（如 640×320）：简介整段收起，只留标题/模式/选角/操作 */
+  @media (max-height:340px){
+    #pStart .card > p:first-of-type, #pStart #storyIntro{ display:none; }
+    #pStart .card .en{ display:none; }
+    #pStart .card h1{ font-size:15px; letter-spacing:1px; }
+    #pStart .grid{ gap:4px; margin:4px 0; }
+    #pStart .grid .rc{ padding:4px 5px; }
+    #pStart .grid .rc .nm{ font-size:11px; }
+    #pStart #homeSaveInfo{ display:none; }
+    #pSave .card > .row, #pStart .card > .row:last-of-type{ padding:3px 0 1px; }
   }
 </style>
 </head>
@@ -231,6 +295,7 @@
   <div id="bag"></div>
   <div id="interact"></div>
   <div id="prog"><i></i></div>
+  <div id="toast"></div>
 
   <!-- 开局 / 角色选择 -->
   <div class="panel show" id="pStart">
@@ -247,13 +312,16 @@
         <button class="ab ghost mode-btn on" id="mSurvival">生存模式 · 小队搜刮</button>
         <button class="ab ghost mode-btn" id="mStory">故事模式 · 秦野线「十年之约」</button>
       </div>
+      <div id="modeNow">当前：<b>生存模式 · 小队搜刮</b>（点上方按钮切换）</div>
       <p id="storyIntro" class="vtx" style="display:none">秦野垂直切片：搜刮与旧电台 → 断桥撤离记录 → 撤离圈遗物与林晚独白 → 重装巨怪苏醒 → 带档案撤离 → 结算。暂只开放秦野，跑通后按模板扩至 10 人。</p>
       <div class="sec-t">选择出战者 · 10 人 <span style="font-size:10px;color:#8b958e;letter-spacing:0">｜ 林晚 · 无线电调度 NPC</span></div>
       <div class="grid" id="rosterGrid"></div>
       <div class="row">
         <button class="ab" id="bStart">回访旧城区 ▸</button>
+        <button class="ab ghost" id="bSaveStart">存档管理 · 导出 / 导入 ▸</button>
         <span style="font-size:11px;color:#8b958e">首次点击进入会尝试全屏并锁定横屏 · 建议横握手机</span>
       </div>
+      <div id="homeSaveInfo" class="vtx" style="margin-top:10px"></div>
     </div>
   </div>
 
@@ -264,18 +332,11 @@
       <h1>暂停 · 调度台</h1>
       <div class="en">余烬2：残响十年 · RADIO DISPATCH / 林晚调度台</div>
       <p id="pauseSummary"></p>
-      <div class="sec-t">存档导出 / 导入</div>
+      <div class="sec-t">存档</div>
       <div class="save-row">
-        <button class="ab ghost" id="bExport">生成存档码</button>
-        <button class="ab ghost" id="bCopy">复制</button>
-        <button class="ab ghost" id="bDownload">下载 .json</button>
-        <button class="ab ghost" id="bFile">选择文件导入</button>
-        <button class="ab" id="bImport">粘贴码导入</button>
-        <input type="file" id="fileIn" accept=".json,application/json,text/plain">
+        <button class="ab ghost" id="bSavePause">存档管理 · 导出 / 导入 / 清档 ▸</button>
       </div>
-      <textarea id="saveCode" placeholder="存档码会显示在这里；导入时把存档码粘贴到此处再点「粘贴码导入」" spellcheck="false"></textarea>
-      <div id="msg"></div>
-      <div id="saveMeta" class="vtx" style="margin:-2px 0 6px"></div>
+      <div id="pauseSaveMeta" class="vtx" style="margin:5px 0 0"></div>
       <div class="sec-t">音频</div>
       <div class="vol-row">
         <button class="ab ghost" id="bMute">静音：关</button>
@@ -289,6 +350,36 @@
         <button class="ab" id="bResume">继续行动 ▸</button>
         <button class="ab ghost" id="bAbandon">放弃并删档重来</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 存档管理：首页与暂停面板共用这一个弹窗 -->
+  <div class="panel" id="pSave">
+    <div class="card">
+      <div class="save-hd">
+        <div>
+          <h1>存档管理</h1>
+          <div class="en">SAVE DATA · 导出 / 导入 / 清空</div>
+        </div>
+        <button id="bSaveClose" title="关闭并返回" aria-label="关闭存档管理">✕ 关闭</button>
+      </div>
+      <div id="saveProg" style="margin-top:9px"></div>
+      <div class="save-row" style="margin-top:10px">
+        <button class="ab ghost" id="bExport">生成存档码</button>
+        <button class="ab ghost" id="bCopy">复制</button>
+        <button class="ab ghost" id="bDownload">下载 .json</button>
+        <button class="ab ghost" id="bFile">选择文件导入</button>
+        <button class="ab" id="bImport">粘贴码导入</button>
+        <input type="file" id="fileIn" accept=".json,application/json,text/plain">
+      </div>
+      <textarea id="saveCode" placeholder="存档码会显示在这里；导入时把存档码粘贴到此处再点「粘贴码导入」" spellcheck="false"></textarea>
+      <div id="msg"></div>
+      <div id="saveMeta" class="vtx" style="margin:-2px 0 6px"></div>
+      <div class="sec-t">危险操作</div>
+      <div class="save-row">
+        <button class="ab ghost dangerbtn" id="bReset">清空当前档（需二次确认）</button>
+      </div>
+      <div class="row"><button class="ab" id="bSaveBack">返回 ◂</button></div>
     </div>
   </div>
 
@@ -879,7 +970,8 @@ function showEndPanel(){
 // ===================== 存档 =====================
 const SAVE_KEY = "ember_after10_save";
 const SAVE_KEY_STORY = "ember_after10_save_story";
-function saveKey(){ return (state && state.mode==="story") ? SAVE_KEY_STORY : SAVE_KEY; }
+function saveKeyOf(mode){ return mode==="story" ? SAVE_KEY_STORY : SAVE_KEY; }
+function saveKey(){ return saveKeyOf(state ? state.mode : startMode); }   // 首页（未开局）按当前选的模式取档
 // v1 → v2 升级：补 mode/characterId/storyStage/clues/storyFlags，其余字段不动；v2 仅做 id 对齐
 function normalizeSave(obj){
   if(!obj || typeof obj!=="object") return obj;
@@ -923,6 +1015,9 @@ function validate(obj){
   if(!p || !Array.isArray(p.inv) || typeof p.hp!=="number") return "角色状态结构损坏";
   if(!Array.isArray(obj.looted)||!Array.isArray(obj.doors)||!Array.isArray(obj.barricades)) return "地图状态结构损坏";
   if(!ROSTER.some(r=>r.id===obj.charId)) return "角色 id 未知";
+  const badInv = p.inv.some(it=>it!==null && it!==undefined && !ITEMS[it]);
+  if(badInv) return "背包里有未知道具（存档可能来自别的版本）";
+  if(Array.isArray(obj.dropped) && obj.dropped.some(d=>!d || !ITEMS[d.item])) return "地面掉落物数据损坏";
   if(obj.restored!==undefined && !Array.isArray(obj.restored)) return "恢复点状态结构损坏";
   if(obj.version===2){
     if(obj.mode!=="survival" && obj.mode!=="story") return "故事模式字段损坏";
@@ -948,19 +1043,41 @@ function syncMoveBtn(p){
   b.querySelector(".tx").textContent = mode;
   b.title = `移动模式：点按切换 走 → 蹲走 → 跑动（当前：${mode}）`;
 }
+function sanitizeInv(){
+  if(!state || !state.player || !Array.isArray(state.player.inv)) return;
+  state.player.inv = state.player.inv.map(it => (it===null||it===undefined) ? null : (ITEMS[it] ? it : null));
+}
 function applySave(obj){
-  state=normalizeSave(obj); srand(state.seed);
+  state=normalizeSave(obj); srand(state.seed); sanitizeInv();
   buildMap();
   state.player.x = state.player.x || 3.5*TS;
   state.player.y = state.player.y || 15*TS;
   syncActionLabels(); syncRosterOn(state.charId);
   renderBag(); saveLocal();
 }
-function msg(t,cls){ const e=$("msg"); e.textContent=t; e.className=cls||""; }
+let toastT=0;
+function toast(t,cls){
+  const e=$("toast"); if(!e) return;
+  e.textContent=t; e.className=(cls||"")+" show";
+  clearTimeout(toastT); toastT=setTimeout(()=>{ e.className=cls||""; },1900);
+}
+function msg(t,cls){
+  const e=$("msg"); if(e){ e.textContent=t; e.className=cls||""; }
+  const ps=$("pSave");                       // 存档弹窗没开时（暂停面板/游戏里）用浮层给反馈，别让提示无人看见
+  if(ps && !ps.classList.contains("show")) toast(t,cls);
+}
+function currentSaveObj(){
+  if(state) return serialize();
+  const s=readSave(startMode); if(!s) return null;       // 首页：导出的是该模式已有的本地存档
+  return normalizeSave(s.o);
+}
 async function doExport(){
-  const s=serialize(); const json=JSON.stringify(s); const code=b64enc(json);
+  const obj=currentSaveObj();
+  if(!obj){ msg("当前模式还没有存档：先进游戏走几步（会自动存），或先导入一个存档码","bad"); return; }
+  const code=b64enc(JSON.stringify(obj));
   $("saveCode").value=code;
-  msg(`存档码已生成（${code.length} 字符）· 校验 ${s.checksum}`,"ok");
+  msg(`存档码已生成（${code.length} 字符）· ${modeName(obj.mode||startMode)} · 出战者 ${(ROSTER.find(r=>r.id===(obj.characterId||obj.charId))||{}).name||"—"} · 校验 ${obj.checksum||"—"}`,"ok");
+  refreshSaveMeta();
 }
 function doCopy(){
   const v=$("saveCode").value.trim(); if(!v){ msg("先点「生成存档码」","bad"); return; }
@@ -986,16 +1103,66 @@ function importText(txt){
   }
   const err=validate(obj);
   if(err){ msg("导入失败："+err+" · 当前档未改动","bad"); return; }
-  pendingSave=obj;
-  $("confirmInfo").innerHTML=`出战者 <b>${ROSTER.find(r=>r.id===obj.charId).name}</b> · 回访地点 ${obj.visited.length} 处 · 据点物资 ${obj.baseSupplies} 件 · 存档时间 ${new Date(obj.ts).toLocaleString("zh-CN")}`;
-  $("pPause").classList.remove("show"); $("pConfirm").classList.add("show");
-  msg("校验通过，等待确认","ok");
+  pendingSave=normalizeSave(obj);
+  const o=pendingSave, mode=(o.mode==="story")?"story":"survival", su=saveSummary(o);
+  const extra = su.mode==="story"
+    ? `故事阶段 <b>${Math.min(su.stage,6)}/6</b> · 遗物 <b>${su.clues}/4</b>${su.ending?` · 结局 <b>${END_NAME[su.ending]||su.ending}</b>`:""}`
+    : `回访地点 ${(o.visited||[]).length} 处 · 据点物资 ${o.baseSupplies} 件`;
+  $("confirmInfo").innerHTML=`模式 <b>${modeName(mode)}</b> · 出战者 <b>${(ROSTER.find(r=>r.id===(o.characterId||o.charId))||{}).name||"—"}</b><br>
+    ${extra}<br>存档时间 ${new Date(o.ts).toLocaleString("zh-CN")} · 版本 v${o.version}`;
+  ["pSave","pStart","pPause"].forEach(k=>$(k).classList.remove("show"));
+  $("pConfirm").classList.add("show");
+  msg("","");                                   // 校验结果由确认面板直接呈现，别再飘一层提示
 }
 
 // ===================== UI / 面板 =====================
 let radioT = 0;
 function radio(html){ const e=$("radio"); e.innerHTML=html; e.classList.add("on"); radioT=6; }
-function showPanel(id){ ["pStart","pPause","pConfirm","pDead","pEnd"].forEach(k=>$(k).classList.toggle("show",k===id)); }
+function showPanel(id){ ["pStart","pPause","pSave","pConfirm","pDead","pEnd"].forEach(k=>$(k).classList.toggle("show",k===id)); }
+let saveFrom="start";
+function openSavePanel(from){
+  saveFrom = (from==="pause") ? "pause" : "start";
+  refreshSaveMeta();
+  $("saveProg").style.display="";
+  msg("","");
+  ["pStart","pPause"].forEach(k=>$(k).classList.remove("show"));
+  $("pSave").classList.add("show");
+}
+function closeSavePanel(){
+  $("pSave").classList.remove("show");
+  if(saveFrom==="pause" && state && started && !dead){ showPanel("pPause"); refreshSaveMeta(); }
+  else { showPanel("pStart"); refreshHomeInfo(); }
+}
+function enterGameFromSave(){
+  started=true; dead=false; paused=false; showPanel("");
+  cam.x=state.player.x; cam.y=state.player.y;
+  renderBag(); syncActionLabels(); syncRosterOn(state.charId); resize(); tryFullscreen();
+  radio("<b>林晚：</b>存档载入完毕，路线接着走。");
+}
+let resetArm=0, resetTimer=0;
+function armReset(){
+  const b=$("bReset"), now=Date.now();
+  if(resetArm && now-resetArm<4500){ doReset(); return; }
+  resetArm=now; b.classList.add("on"); b.textContent="再点一次确认清空（4 秒内有效）";
+  clearTimeout(resetTimer);
+  resetTimer=setTimeout(()=>{ b.classList.remove("on"); b.textContent="清空当前档（需二次确认）"; resetArm=0; },4500);
+  msg(`将删除${modeName(state?state.mode:startMode)}的本地存档，再点一次按钮确认`,"bad");
+}
+function doReset(){
+  const b=$("bReset"); clearTimeout(resetTimer); resetArm=0;
+  b.classList.remove("on"); b.textContent="清空当前档（需二次确认）";
+  const mode = state ? state.mode : startMode;
+  try{ localStorage.removeItem(saveKeyOf(mode)); }catch(_){}
+  if(state){
+    state=freshState(state.charId, state.mode); srand(state.seed); buildMap();
+    state.player.x=3.5*TS; state.player.y=15*TS; cam.x=state.player.x; cam.y=state.player.y; gameTime=0;
+    renderBag(); syncActionLabels(); syncRosterOn(state.charId); saveLocal();
+    msg(`旧档已清空，新一局已开始（新进度会自动重存）`,"ok");
+  } else {
+    msg(`已清空${modeName(mode)}的本地存档`,"ok");
+  }
+  refreshSaveMeta(); refreshHomeInfo();
+}
 function setPaused(v){
   paused=v;
   showPanel(v ? ($("pConfirm").classList.contains("show")?"pConfirm":"pPause") : "");
@@ -1003,13 +1170,58 @@ function setPaused(v){
   if(v) refreshSaveMeta();
   if(v) $("pauseSummary").innerHTML=`出战者 <b>${ROSTER.find(r=>r.id===state.charId).name}</b>（${ROSTER.find(r=>r.id===state.charId).role}） · 回访 ${state.visited.length} 处 · 已带回据点物资 ${state.baseSupplies} 件 · 安全屋休整剩余 ${safehouse.uses} 次`;
 }
+const END_NAME = { ghost:"鬼影", escape:"生还", true:"十年之约" };
+function modeName(m){ return m==="story" ? "故事 · 秦野线" : "生存"; }
+function readSave(mode){
+  try{ const raw=localStorage.getItem(saveKeyOf(mode)); if(!raw) return null;
+    const o=JSON.parse(raw); if(!o||typeof o!=="object") return null; return {o, raw}; }catch(_){ return null; }
+}
+function saveSummary(o){
+  const r=ROSTER.find(x=>x.id===(o.characterId||o.charId));
+  return {
+    name: r?r.name:"—", mode: o.mode==="story"?"story":"survival",
+    stage: Number.isFinite(o.storyStage)?o.storyStage:0,
+    clues: Array.isArray(o.clues)?o.clues.length:0,
+    ending: (o.storyFlags && o.storyFlags.ending) || "",
+    restored: Array.isArray(o.restored)?o.restored.length:0,
+    ts: o.ts||0
+  };
+}
 function refreshSaveMeta(){
-  const el=$("saveMeta"); if(!el) return;
-  let raw=null; try{ raw=localStorage.getItem(saveKey()); }catch(_){}
-  if(!raw){ el.textContent="本地自动存档：无（关掉标签页就会丢，先导出存档码）"; return; }
-  let o=null; try{ o=JSON.parse(raw); }catch(_){}
-  const t=o&&o.ts?new Date(o.ts).toLocaleString("zh-CN"):"—";
-  el.innerHTML=`本地自动存档：${t} · ${(raw.length/1024).toFixed(1)}KB · 校验 ${o&&o.checksum?o.checksum:"—"}｜导入失败不会覆盖当前档`;
+  const mode = state ? state.mode : startMode;
+  const saved = readSave(mode);
+  let line;
+  if(!saved) line=`本地自动存档（${modeName(mode)}）：无 · 关掉标签页就会丢，先导出存档码`;
+  else{
+    const t=saved.o.ts?new Date(saved.o.ts).toLocaleString("zh-CN"):"—";
+    line=`本地自动存档（${modeName(mode)}）：${t} · ${(saved.raw.length/1024).toFixed(1)}KB · 校验 ${saved.o.checksum||"—"}｜导入失败不会覆盖当前档`;
+  }
+  ["saveMeta","pauseSaveMeta"].forEach(id=>{ const el=$(id); if(el) el.textContent=line; });
+  const pg=$("saveProg");
+  if(pg){
+    if(!saved) pg.innerHTML=`当前模式：<b>${modeName(mode)}</b> · 还没有存档（进游戏走几步会自动存，也可以直接粘贴存档码导入）`;
+    else{
+      const s=saveSummary(saved.o);
+      const endTxt = s.ending ? ` · 已解锁结局 <b>${END_NAME[s.ending]||s.ending}</b>` : "";
+      pg.innerHTML = `当前模式：<b>${modeName(mode)}</b> · 出战者 <b>${s.name}</b> · ` + (s.mode==="story"
+        ? `故事阶段 <b>${Math.min(s.stage,6)}/6</b> · 遗物 <b>${s.clues}/4</b> · 电台/电闸 <b>${s.restored}/2</b>${endTxt}`
+        : `回访 <b>${(saved.o.visited||[]).length}</b> 处 · 据点物资 <b>${saved.o.baseSupplies||0}</b> 件`);
+    }
+  }
+}
+function refreshHomeInfo(){
+  const el=$("homeSaveInfo"); if(!el) return;
+  const parts=["survival","story"].map(m=>{
+    const s=readSave(m);
+    if(!s) return `<span style="color:#6b7770">${modeName(m)}：无存档</span>`;
+    const su=saveSummary(s.o);
+    if(su.mode==="story"){
+      const end=su.ending?` · 结局 <b>${END_NAME[su.ending]||su.ending}</b>`:"";
+      return `${modeName(m)}：<b>${su.name}</b> · 阶段 <b>${Math.min(su.stage,6)}/6</b> · 遗物 <b>${su.clues}/4</b>${end}`;
+    }
+    return `${modeName(m)}：<b>${su.name}</b> · 回访 <b>${(s.o.visited||[]).length}</b> 处 · 据点物资 <b>${s.o.baseSupplies||0}</b> 件`;
+  });
+  el.innerHTML = `本地存档 ▸ ${parts.join("　｜　")}`;
 }
 function syncRosterOn(id){
   ["rosterGrid","pauseRoster"].forEach(gid=>{
@@ -1038,7 +1250,12 @@ function setStartMode(m){
   $("mSurvival").classList.toggle("on", !on);
   $("mStory").classList.toggle("on", on);
   const si=$("storyIntro"); if(si) si.style.display = on ? "" : "none";
+  const mn=$("modeNow");
+  if(mn) mn.innerHTML = on
+    ? `当前：<b>故事模式 · 秦野线「十年之约」</b>（搜刮 → 旧电台 → 断桥 → 巨怪 → 撤离 · 点上方切换）`
+    : `当前：<b>生存模式 · 小队搜刮</b>（点上方按钮切换）`;
   renderRoster();
+  refreshHomeInfo(); refreshSaveMeta();
 }
 function renderRoster(){
   const cur = state ? state.charId : (startMode==="story" ? "qinye" : ROSTER[0].id);
@@ -2591,6 +2808,11 @@ function bindUI(){
   $("volBar").addEventListener("input", e=>{
     volume=+e.target.value/100; $("volVal").textContent=`${e.target.value}%`;
   });
+  $("bSaveStart").addEventListener("click", ()=>openSavePanel("start"));
+  $("bSavePause").addEventListener("click", ()=>openSavePanel("pause"));
+  $("bSaveClose").addEventListener("click", closeSavePanel);
+  $("bSaveBack").addEventListener("click", closeSavePanel);
+  $("bReset").addEventListener("click", armReset);
   $("bExport").addEventListener("click", doExport);
   $("bCopy").addEventListener("click", doCopy);
   $("bDownload").addEventListener("click", doDownload);
@@ -2607,12 +2829,16 @@ function bindUI(){
   });
   $("bConfirmGo").addEventListener("click", ()=>{
     if(!pendingSave) return;
+    const fromStart = (saveFrom==="start" && !started);
     applySave(pendingSave); pendingSave=null;
-    $("pConfirm").classList.remove("show"); setPaused(false);
-    radio("<b>林晚：</b>存档载入完毕，路线接着走。");
+    $("pConfirm").classList.remove("show");
+    if(fromStart){ startMode = (state.mode==="story")?"story":"survival"; setStartMode(startMode); enterGameFromSave(); }
+    else { setPaused(false); radio("<b>林晚：</b>存档载入完毕，路线接着走。"); }
   });
   $("bConfirmCancel").addEventListener("click", ()=>{
-    pendingSave=null; $("pConfirm").classList.remove("show"); showPanel("pPause"); msg("已取消，当前档未改动","");
+    pendingSave=null; $("pConfirm").classList.remove("show");
+    $("pSave").classList.add("show"); refreshSaveMeta();
+    msg("已取消导入，当前档未改动","");
   });
   $("bRetry").addEventListener("click", ()=>{
     try{ localStorage.removeItem(saveKey()); }catch(_){}
@@ -2621,6 +2847,7 @@ function bindUI(){
     dead=false; gameTime=0; renderBag(); syncActionLabels(); setPaused(false); saveLocal();
     radio("<b>林晚：</b>新的一队出发了。别再被围住。");
   });
+  setStartMode(startMode); refreshHomeInfo(); refreshSaveMeta();
   window.addEventListener("keydown", e=>{
     if(!started||dead) return;
     const k=e.key.toLowerCase();
@@ -2640,7 +2867,10 @@ window.__EMBER_TEST__ = {
   get safehouse(){ return safehouse; }, ROSTER, ITEMS, DISPATCH, LANDMARKS, RESTORE,
   get boss(){ return boss; }, get shake(){ return shake; }, BOSS, spawnBoss, wakeBoss, updateBoss,
   setPaused, tryWakeBoss, bossGateOpen, bossDevOpen, switchChar,
-  get startMode(){ return startMode; }, setStartMode, saveKey,
+  get startMode(){ return startMode; }, setStartMode, saveKey, saveKeyOf, fnv,
+  openSavePanel, closeSavePanel, enterGameFromSave, armReset, doReset, readSave, saveSummary,
+  refreshHomeInfo, refreshSaveMeta, get saveFrom(){ return saveFrom; }, get pendingSave(){ return pendingSave; },
+  b64enc, b64dec,
   RELICS, STORY_GOAL, STORY_MONOLOGUE, checkStory, advanceStory, showEndPanel,
   get flashPoly(){ return flashPoly; }, get envNz(){ return envNzS; },
   get decor(){ return decor||[]; },
