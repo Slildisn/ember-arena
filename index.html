@@ -184,7 +184,7 @@
   #pauseRoster{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:6px 0; }
   #pauseRoster .rc{ padding:5px 7px; text-align:center; }
   #pauseRoster .rc .nm{ font-size:12px; } #pauseRoster .rc .rl{ font-size:9px; margin:1px 0 0; }
-  #pauseRoster .rc .ds{ display:none; }
+  #pauseRoster .rc .ds, #pauseRoster .rc .kw{ display:none; }
   .vol-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; }
   #volBar{ flex:1; min-width:110px; height:5px; accent-color:var(--amber); }
   .vtx{ font-size:11px; color:var(--dim); letter-spacing:1px; }
@@ -276,11 +276,152 @@
     #pPause .vol-row{ margin-top:1px; }
     #pPause .card > .row{ margin-top:4px !important; padding:2px 0 1px; }
   }
+
+  /* ===================== 横版 UI（Landscape-first） ===================== */
+  #rotateMask{ position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center;
+    background:#07090a; text-align:center; padding:24px; }
+  @media (orientation:portrait){ #rotateMask{ display:flex; } }
+  .rm-in{ display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .rm-ic{ font-size:40px; color:var(--amber); transform:rotate(90deg); line-height:1; }
+  .rm-in b{ font-size:18px; letter-spacing:3px; color:#f0e7cf; }
+  .rm-in span{ font-size:12px; color:#8b958e; max-width:290px; line-height:1.7; }
+
+  .dim{ color:#8b958e; font-size:10px; letter-spacing:0; font-weight:400; }
+  .rc .kw{ font-size:9.5px; line-height:1.4; color:#93a19a; margin-top:3px; }
+  /* 选中角色详情栏 */
+  #charDetail .cd-hd{ display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+  #charDetail .cd-nm{ font-size:17px; font-weight:700; letter-spacing:1px; }
+  #charDetail .cd-age{ font-size:10px; color:#8b958e; }
+  #charDetail .cd-role{ font-size:11px; color:var(--amber); letter-spacing:1px; margin-top:3px; }
+  #charDetail .cd-ds{ font-size:11px; line-height:1.6; color:#a9b6ae; margin-top:8px; }
+  #charDetail .cd-tags{ display:flex; flex-wrap:wrap; gap:4px; margin-top:9px; }
+  #charDetail .cd-tag{ font-size:9.5px; border:1px solid var(--line); border-radius:3px; padding:2px 6px;
+    color:#b6c5bd; background:rgba(20,28,27,.7); }
+  #charDetail .cd-tag b{ color:var(--amber); font-weight:600; }
+  #charDetail .cd-pas{ margin-top:auto; padding-top:8px; border-top:1px solid var(--line);
+    font-size:9.5px; line-height:1.5; color:#8b958e; letter-spacing:1px; }
+
+  .hp-hint{ font-size:9px; line-height:1.4; margin:0 0 5px; }
+  .hp-scenes{ font-size:9px; line-height:1.4; margin:6px 0 0; color:#6f7a73; }
+  @media (orientation:landscape){
+    .panel{ padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 14px)
+      calc(env(safe-area-inset-bottom,0px) + 8px) calc(env(safe-area-inset-left,0px) + 14px); }
+    .card{ width:100%; max-width:none; max-height:100%; height:100%; overflow:hidden; }
+    /* 首页三栏 */
+    #pStart .homeCard{ display:grid; grid-template-columns:clamp(168px,24%,25%) 1fr clamp(158px,21%,23%);
+      grid-template-rows:1fr; gap:12px; padding:10px 14px; }
+    #pStart .hp-left{ border-right:1px solid var(--line); padding-right:12px; min-width:0;
+      overflow:hidden; display:flex; flex-direction:column; }
+    #pStart .hp-left h1{ font-size:18px; letter-spacing:2px; line-height:1.25; }
+    #pStart .hp-left .en{ display:none; }
+    #pStart .hp-left .intro{ font-size:10.5px; line-height:1.6; color:#a3b0a9; margin:6px 0 0;
+      display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
+    #pStart .hp-left .sec-t{ margin:8px 0 4px; padding-top:7px; }
+    #pStart #modeRow{ flex-direction:column; gap:5px; align-items:stretch; }
+    #pStart .ab.mode-btn{ text-align:left; padding:6px 10px; font-size:11.5px; }
+    #pStart #modeNow{ font-size:10px; line-height:1.5; margin-top:5px; }
+    #pStart #storyIntro{ font-size:9.5px; line-height:1.45; margin-top:4px; overflow:hidden; }
+    #pStart #homeSaveInfo{ font-size:9.5px; line-height:1.5; margin-top:auto; padding-top:6px; }
+    #pStart .hp-mid{ min-width:0; display:flex; flex-direction:column; }
+    #pStart .hp-mid .sec-t{ margin:0 0 5px; padding-top:0; border-top:0; }
+    #pStart .hp-mid .grid{ flex:1; min-height:0; grid-template-columns:repeat(5,minmax(0,1fr));
+      grid-auto-rows:auto; align-content:center; gap:6px; margin:0; }
+    #pStart .hp-mid .rc{ display:flex; flex-direction:column; justify-content:flex-start; padding:6px 7px; overflow:hidden; }
+    #pStart .hp-mid .rc .kw{ font-size:9.5px; letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+    #pStart .hp-mid .rc .nm{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #pStart .hp-mid .rc .rl{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #pStart .hp-mid .rc .ds{ display:none; }
+    #pStart .hp-actions{ margin-top:8px; flex-wrap:nowrap; align-items:center; gap:8px; }
+    #pStart .hp-actions .ab{ white-space:nowrap; padding:8px 15px; }
+    #pStart .hp-tip{ margin-left:auto; text-align:right; font-size:9px; line-height:1.4; max-width:132px; }
+    #pStart .hp-right{ border-left:1px solid var(--line); padding-left:12px; min-width:0;
+      overflow:hidden; display:flex; flex-direction:column; }
+    /* 暂停两栏 */
+    #pPause .pauseCard{ display:grid; grid-template-columns:1fr 1.05fr; gap:16px; padding:11px 16px; }
+    #pPause .home{ top:auto; right:auto; left:calc(env(safe-area-inset-left,0px) + 30px);
+      bottom:calc(env(safe-area-inset-bottom,0px) + 18px); font-size:10px; padding:5px 9px; }
+    #pPause .pcol:first-child{ padding-bottom:34px; }
+    #pPause .pcol{ min-width:0; overflow:hidden; display:flex; flex-direction:column; }
+    #pPause .pcol + .pcol{ border-left:1px solid var(--line); padding-left:16px; }
+    #pPause .pcol h1{ font-size:17px; }
+    #pPause .pcol .en{ font-size:9.5px; margin-top:1px; }
+    #pPause .pcol .sec-t{ margin:7px 0 4px; padding-top:6px; }
+    #pPause .pcol p{ margin:4px 0 0; font-size:10.5px; line-height:1.5; }
+    #pPause #pauseRoster{ flex:1; min-height:0; grid-template-columns:repeat(5,minmax(0,1fr));
+      grid-auto-rows:auto; align-content:start; gap:6px; }
+    #pPause #pauseRoster .rc{ display:flex; flex-direction:column; justify-content:center; padding:7px 6px; }
+    #pPause .pcol-actions{ margin-top:auto; }
+    /* 存档两栏 */
+    #pSave .saveCard{ display:grid; grid-template-columns:1.05fr 1fr; gap:16px; padding:12px 16px; width:100%; }
+    #pSave .scol{ min-width:0; overflow:hidden; display:flex; flex-direction:column; }
+    #pSave .scol + .scol{ border-left:1px solid var(--line); padding-left:16px; }
+    #pSave .scol h1{ font-size:17px; }
+    #pSave #saveCode{ flex:1; min-height:56px; height:auto; }
+    #pSave .save-row{ gap:7px; }
+    #pSave .scol .sec-t{ margin:10px 0 5px; padding-top:8px; }
+    /* 结算 / 死亡 / 确认：左文右按钮 */
+    .wideCard{ display:grid; grid-template-columns:1.55fr .9fr; grid-template-rows:auto auto auto;
+      align-content:center; column-gap:22px; padding:16px 22px; }
+    .wideCard > h1{ grid-column:1; grid-row:1; font-size:22px; }
+    .wideCard > .en{ grid-column:1; grid-row:2; }
+    .wideCard > p{ grid-column:1; grid-row:3; overflow:auto; margin:8px 0 0; font-size:12.5px; line-height:1.8; max-height:44vh; }
+    .wideCard > .row{ grid-column:2; grid-row:1/4; align-self:center; flex-direction:column;
+      align-items:stretch; justify-content:center; margin:0; gap:9px; }
+    .wideCard > .row .ab{ text-align:center; }
+  }
+  @media (orientation:landscape) and (max-width:900px){
+    #pStart .hp-tip{ display:none; }
+  }
+  @media (orientation:landscape) and (max-width:799px){
+    #pStart .homeCard{ grid-template-columns:minmax(168px,31%) 1fr; grid-template-rows:1fr auto;
+      column-gap:10px; row-gap:6px; padding:9px 11px; }
+    #pStart .hp-left{ grid-row:1 / 3; grid-column:1; padding-right:9px; }
+    #pStart .hp-mid{ grid-row:1; grid-column:2; }
+    #pStart .hp-right{ grid-row:2; grid-column:2; border-left:0; border-top:1px solid var(--line);
+      padding-left:0; padding-top:5px; flex-direction:row; align-items:center; gap:9px; max-height:58px; }
+    #pStart .hp-right .cd-role, #pStart .hp-right .cd-ds, #pStart .hp-right .cd-tags, #pStart .hp-right .cd-pas{ display:none; }
+    #pStart .hp-right .cd-nm{ font-size:14px; }
+    #pStart .hp-actions .ab{ padding:6px 10px; font-size:11px; white-space:nowrap; }
+    #pStart .hp-left h1{ font-size:15px; }
+    #pStart .hp-mid .rc .nm{ font-size:11px; }
+    #pStart .hp-mid .rc .rl{ font-size:8.4px; margin:0; }
+    #pStart .hp-mid .rc .kw{ font-size:8.4px; }
+  }
+  @media (orientation:landscape) and (max-height:340px){
+    #pStart .hp-mid .rc .kw{ display:none; }
+    #pStart .hp-mid .rc{ padding:3px 4px; }
+    #pStart .hp-mid .rc .nm{ font-size:10.5px; }
+  }
+  @media (orientation:landscape) and (max-height:420px){
+    #pStart .hp-mid .grid{ align-content:start; }
+    #pStart .hp-right{ padding:8px 10px 6px; }
+    #pStart .hp-hint{ margin-bottom:4px; }
+  }
+  @media (orientation:landscape) and (max-height:400px){
+    #pStart .hp-left .intro{ font-size:10px; line-height:1.5; -webkit-line-clamp:3; max-height:none; }
+    #pStart #modeNow{ display:none; }
+    #pStart #homeSaveInfo{ display:none; }
+    #pStart .hp-mid .rc .nm{ font-size:11.5px; }
+    #pStart .hp-left h1{ font-size:16px; }
+    #pStart .hp-actions .ab{ padding:6px 12px; font-size:11.5px; }
+    .wideCard > h1{ font-size:18px; }
+    .wideCard > p{ font-size:11px; line-height:1.6; }
+    #pSave #saveCode{ min-height:44px; }
+    #pSave .scol h1, #pPause .pcol h1{ font-size:15px; }
+  }
+  @media (orientation:landscape) and (max-height:340px){
+    #pStart .hp-left .intro{ display:none; }
+    #pStart #homeSaveInfo{ display:none; }
+    #pStart .hp-mid .rc .rl{ font-size:8.4px; margin:0; }
+    #pStart .hp-tip{ display:none; }
+    #charDetail .cd-ds{ font-size:10px; line-height:1.45; }
+  }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="vignette"></div>
+<div id="rotateMask"><div class="rm-in"><div class="rm-ic">▭</div><b>请横屏游玩</b><span>把手机横过来。点这里也可以尝试全屏并锁定横屏。</span></div></div>
 
 <div id="hud">
   <div id="stats">
@@ -310,95 +451,106 @@
   <div id="prog"><i></i></div>
   <div id="toast"></div>
 
-  <!-- 开局 / 角色选择 -->
+  <!-- 开局 / 角色选择（横版三栏） -->
   <div class="panel show" id="pStart">
-    <div class="card">
-      <h1>余烬2：残响十年</h1>
-      <div class="en">EMBER 2: ECHOES OF A DECADE</div>
-      <p>十年前，<span class="acc">灰烬病毒（变异狂犬病毒）</span>撕开旧城区，五人小队从跨海大桥、天台撤离点赶上最后一班接应，
-         林晚在无线电里一路指挥到信号断掉。<br>
-         十年后旧城区断联，幸存者据点缺药、缺电。林晚重建了调度网，派拾荒小队回访四处旧战场——
-         <span class="acc">死寂街区、地下铁入口、废弃商场、断桥旧址</span>——搜刮物资，恢复旧电台与电闸，把东西带回去。<br>
-         这里没有波次防守，也没有英雄。放轻脚步，别开太久的手电，尸群会循着声音过来。</p>
-      <div class="sec-t">模式</div>
-      <div class="row" id="modeRow" style="margin-top:0">
-        <button class="ab ghost mode-btn on" id="mSurvival">生存模式 · 小队搜刮</button>
-        <button class="ab ghost mode-btn" id="mStory">故事模式 · 秦野线「十年之约」</button>
-      </div>
-      <div id="modeNow">当前：<b>生存模式 · 小队搜刮</b>（点上方按钮切换）</div>
-      <p id="storyIntro" class="vtx" style="display:none">秦野垂直切片：搜刮与旧电台 → 断桥撤离记录 → 撤离圈遗物与林晚独白 → 重装巨怪苏醒 → 带档案撤离 → 结算。暂只开放秦野，跑通后按模板扩至 10 人。</p>
-      <div class="sec-t">选择出战者 · 10 人 <span style="font-size:10px;color:#8b958e;letter-spacing:0">｜ 林晚 · 无线电调度 NPC</span></div>
-      <div class="grid" id="rosterGrid"></div>
-      <div class="row">
-        <button class="ab" id="bStart">回访旧城区 ▸</button>
-        <button class="ab ghost" id="bSaveStart">存档管理 · 导出 / 导入 ▸</button>
-        <span style="font-size:11px;color:#8b958e">首次点击进入会尝试全屏并锁定横屏 · 建议横握手机</span>
-      </div>
-      <div id="homeSaveInfo" class="vtx" style="margin-top:10px"></div>
+    <div class="card homeCard">
+      <aside class="hp-left">
+        <h1>余烬2：残响十年</h1>
+        <div class="en">EMBER 2: ECHOES OF A DECADE</div>
+        <p class="intro">十年前，<span class="acc">灰烬病毒</span>撕开旧城区，五人小队赶上最后一班接应，林晚在无线电里指挥到信号断掉。十年后旧城区断联，据点缺药缺电——她重建调度网，派拾荒小队回访<span class="acc">四处旧战场</span>，搜刮物资、恢复旧电台与电闸。放轻脚步，尸群会循着声音过来。</p>
+        <div class="sec-t">模式</div>
+        <div class="row" id="modeRow" style="margin-top:0">
+          <button class="ab ghost mode-btn on" id="mSurvival">生存模式 · 小队搜刮</button>
+          <button class="ab ghost mode-btn" id="mStory">故事模式 · 秦野线</button>
+        </div>
+        <div id="modeNow">当前：<b>生存模式 · 小队搜刮</b></div>
+        <p id="storyIntro" class="vtx" style="display:none">秦野垂直切片：搜刮与旧电台 → 断桥撤离记录 → 撤离圈遗物 → 重装巨怪苏醒 → 带档案撤离 → 结算。</p>
+        <div id="homeSaveInfo" class="vtx"></div>
+      </aside>
+      <section class="hp-mid">
+        <div class="sec-t">选择出战者 · 10 人 <span class="dim">｜ 林晚 · 无线电调度 NPC</span></div>
+        <div class="grid" id="rosterGrid"></div>
+        <div class="vtx hp-scenes">场景池 · 旧城区通用街区 / 地下铁入口 / 废弃商场 / 断桥旧址</div>
+        <div class="vtx hp-hint">点选卡片看职业被动 · 金色描边＝当前出战者</div>
+        <div class="row hp-actions">
+          <button class="ab" id="bStart">回访旧城区 ▸</button>
+          <button class="ab ghost" id="bSaveStart">存档管理 · 导出 / 导入 ▸</button>
+          <span class="vtx hp-tip">首次点击会尝试全屏并锁定横屏</span>
+        </div>
+      </section>
+      <aside class="hp-right" id="charDetail"></aside>
     </div>
   </div>
 
-  <!-- 暂停 / 设置 / 存档 -->
+  <!-- 暂停 / 设置 / 存档（横版左右两栏） -->
   <div class="panel" id="pPause">
     <a class="home" href="https://slildisn.github.io/">← 返回 CYRENE 主站</a>
-    <div class="card">
-      <h1>暂停 · 调度台</h1>
-      <div class="en">余烬2：残响十年 · RADIO DISPATCH / 林晚调度台</div>
-      <p id="pauseSummary"></p>
-      <div class="sec-t">存档</div>
-      <div class="save-row">
-        <button class="ab ghost" id="bSavePause">存档管理 · 导出 / 导入 / 清档 ▸</button>
+    <div class="card pauseCard">
+      <div class="pcol">
+        <h1>暂停 · 调度台</h1>
+        <div class="en">余烬2：残响十年 · RADIO DISPATCH</div>
+        <p id="pauseSummary"></p>
+        <div class="sec-t">存档</div>
+        <div class="save-row">
+          <button class="ab ghost" id="bSavePause">存档管理 · 导出 / 导入 / 清档 ▸</button>
+        </div>
+        <div id="pauseSaveMeta" class="vtx"></div>
+        <div class="sec-t">音频</div>
+        <div class="vol-row">
+          <button class="ab ghost" id="bMute">静音：关</button>
+          <span class="vtx">音量</span>
+          <input type="range" id="volBar" min="0" max="100" value="50" aria-label="音量">
+          <span class="vtx" id="volVal">50%</span>
+        </div>
       </div>
-      <div id="pauseSaveMeta" class="vtx" style="margin:5px 0 0"></div>
-      <div class="sec-t">音频</div>
-      <div class="vol-row">
-        <button class="ab ghost" id="bMute">静音：关</button>
-        <span class="vtx">音量</span>
-        <input type="range" id="volBar" min="0" max="100" value="50" aria-label="音量">
-        <span class="vtx" id="volVal">50%</span>
-      </div>
-      <div class="sec-t">出战者切换 · 10 人（林晚为调度 NPC，不可选）</div>
-      <div id="pauseRoster"></div>
-      <div class="row" style="margin-top:14px">
-        <button class="ab" id="bResume">继续行动 ▸</button>
-        <button class="ab ghost" id="bAbandon">放弃并删档重来</button>
+      <div class="pcol">
+        <div class="sec-t">出战者切换 · 10 人 <span class="dim">（林晚为调度 NPC，不可选）</span></div>
+        <div id="pauseRoster"></div>
+        <div class="row pcol-actions">
+          <button class="ab" id="bResume">继续行动 ▸</button>
+          <button class="ab ghost" id="bAbandon">放弃并删档重来</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 存档管理：首页与暂停面板共用这一个弹窗 -->
+  <!-- 存档管理：首页与暂停面板共用这一个弹窗（横版两栏） -->
   <div class="panel" id="pSave">
-    <div class="card">
-      <div class="save-hd">
-        <div>
-          <h1>存档管理</h1>
-          <div class="en">SAVE DATA · 导出 / 导入 / 清空</div>
+    <div class="card saveCard">
+      <div class="scol">
+        <div class="save-hd">
+          <div>
+            <h1>存档管理</h1>
+            <div class="en">SAVE DATA · 导出 / 导入 / 清空</div>
+          </div>
+          <button id="bSaveClose" title="关闭并返回" aria-label="关闭存档管理">✕ 关闭</button>
         </div>
-        <button id="bSaveClose" title="关闭并返回" aria-label="关闭存档管理">✕ 关闭</button>
+        <div id="saveProg"></div>
+        <div class="save-row">
+          <button class="ab ghost" id="bExport">生成存档码</button>
+          <button class="ab ghost" id="bCopy">复制</button>
+          <button class="ab ghost" id="bDownload">下载 .json</button>
+          <button class="ab ghost" id="bFile">选择文件导入</button>
+          <button class="ab" id="bImport">粘贴码导入</button>
+          <input type="file" id="fileIn" accept=".json,application/json,text/plain">
+        </div>
+        <div class="sec-t">危险操作</div>
+        <div class="save-row">
+          <button class="ab ghost dangerbtn" id="bReset">清空当前档（需二次确认）</button>
+          <button class="ab" id="bSaveBack">返回 ◂</button>
+        </div>
       </div>
-      <div id="saveProg" style="margin-top:9px"></div>
-      <div class="save-row" style="margin-top:10px">
-        <button class="ab ghost" id="bExport">生成存档码</button>
-        <button class="ab ghost" id="bCopy">复制</button>
-        <button class="ab ghost" id="bDownload">下载 .json</button>
-        <button class="ab ghost" id="bFile">选择文件导入</button>
-        <button class="ab" id="bImport">粘贴码导入</button>
-        <input type="file" id="fileIn" accept=".json,application/json,text/plain">
+      <div class="scol">
+        <textarea id="saveCode" placeholder="存档码会显示在这里；导入时把存档码粘贴到此处再点「粘贴码导入」" spellcheck="false"></textarea>
+        <div id="msg"></div>
+        <div id="saveMeta" class="vtx"></div>
       </div>
-      <textarea id="saveCode" placeholder="存档码会显示在这里；导入时把存档码粘贴到此处再点「粘贴码导入」" spellcheck="false"></textarea>
-      <div id="msg"></div>
-      <div id="saveMeta" class="vtx" style="margin:-2px 0 6px"></div>
-      <div class="sec-t">危险操作</div>
-      <div class="save-row">
-        <button class="ab ghost dangerbtn" id="bReset">清空当前档（需二次确认）</button>
-      </div>
-      <div class="row"><button class="ab" id="bSaveBack">返回 ◂</button></div>
     </div>
   </div>
 
   <!-- 导入确认 -->
   <div class="panel" id="pConfirm">
-    <div class="card">
+    <div class="card wideCard">
       <h1>存档校验通过</h1>
       <p id="confirmInfo"></p>
       <div class="row"><button class="ab" id="bConfirmGo">载入并继续 ▸</button>
@@ -408,7 +560,7 @@
 
   <!-- 死亡 / 结算 -->
   <div class="panel" id="pDead">
-    <div class="card">
+    <div class="card wideCard">
       <h1>信号中断</h1>
       <div class="en">SIGNAL LOST</div>
       <p id="deadText"></p>
@@ -419,7 +571,7 @@
 
   <!-- 故事结算 · 三结局 -->
   <div class="panel" id="pEnd">
-    <div class="card">
+    <div class="card wideCard">
       <h1 id="endTitle">撤离成功</h1>
       <div class="en">DECADE PROMISE · MISSION COMPLETE</div>
       <p id="endText"></p>
@@ -496,6 +648,12 @@ const ROSTER = [
   { id:"luming",  name:"陆鸣", age:29, role:"机械后勤师", color:"#8d8d8d",
     desc:"小凯搭档：修理快、可部署简易陷阱、制作净水、电池更耐用。", mods:{ repair:0.6, trap:1, battery:1.5, scavenge:0.9, carry:1.05, speed:1.0, hp:1.0 } }
 ];
+// 卡片单行关键词（避免长描述被截成半句）
+const KW={
+  qinye:"近战更稳", alin:"医疗翻倍", laochen:"重载扛线",
+  xiaokai:"黑终端快", suqing:"视野+射程", huoyan:"破门+路障",
+  xiachan:"诱敌降噪", baixiao:"移速+搜刮", shenci:"减伤推击", luming:"修理净水"
+};
 function mods(){ return ROSTER.find(r=>r.id===state.charId)?.mods || {}; }
 
 // 林晚：无线电调度 NPC（不可选，只做叙事/播报）；所有广播由此角色发出
@@ -927,6 +1085,11 @@ function tryFullscreen(){
   try{ if(screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>{}); }catch(_){}
 }
 document.addEventListener("contextmenu", e=>e.preventDefault());
+(function(){
+  const rm=document.getElementById("rotateMask");
+  if(rm) rm.addEventListener("click", ()=>{ tryFullscreen();
+    const d=document.getElementById("rotateMask"); if(d){ d.style.opacity=".92"; } });
+})();
 document.addEventListener("selectstart", e=>e.preventDefault());
 document.addEventListener("dragstart", e=>e.preventDefault());
 
@@ -1461,6 +1624,37 @@ function syncRosterOn(id){
     const g=$(gid); if(!g) return;
     [...g.children].forEach(c=>c.classList.toggle("on", c.dataset.id===id));
   });
+  renderCharDetail(id);
+}
+// 职业被动 → 标签（噪音/搜刮/破门/疼痛 越低越好，其余越高越好）
+const MOD_NAME={ melee:"近战", noise:"噪音", heal:"医疗", pain:"疼痛", hp:"体力", carry:"负重",
+  speed:"移速", scavenge:"搜刮", hack:"破解", breach:"破门", barricade:"路障", vision:"视野",
+  lure:"诱饵", slots:"物资位", mark:"标记" };
+const MOD_LOW={ noise:1, scavenge:1, breach:1, pain:1 };
+function modTags(r){
+  const out=[];
+  Object.keys(r.mods||{}).forEach(k=>{
+    const v=r.mods[k];
+    if(k==="mark"){ out.push('<span class="cd-tag"><b>标记</b></span>'); return; }
+    if(k==="slots"){ out.push(`<span class="cd-tag"><b>物资位</b> +${v}</span>`); return; }
+    const pct=Math.round((v-1)*100);
+    if(Math.abs(pct)<1) return;
+    const good = MOD_LOW[k] ? pct<0 : pct>0;
+    out.push(`<span class="cd-tag" style="border-color:${good?"rgba(125,220,154,.35)":"rgba(232,132,111,.35)"}">${MOD_NAME[k]||k} ${pct>0?"+":""}${pct}%</span>`);
+  });
+  if(!out.length) out.push('<span class="cd-tag">均衡</span>');
+  return out.join("");
+}
+function renderCharDetail(id){
+  const el=$("charDetail"); if(!el) return;
+  const r=ROSTER.find(x=>x.id===id)||ROSTER[0];
+  const locked = startMode==="story" && r.id!=="qinye";
+  const cap=(4.2*(r.mods.carry||1)).toFixed(2);
+  el.innerHTML=`<div class="cd-hd"><span class="cd-nm" style="color:${r.color}">${r.name}</span><span class="cd-age">${r.age} 岁</span></div>
+    <div class="cd-role">${r.role}</div>
+    <div class="cd-ds">${r.desc}</div>
+    <div class="cd-tags">${modTags(r)}</div>
+    <div class="cd-pas">${locked?"故事模式暂只开放秦野，其余 9 人跑通后扩":("随身负重 "+cap+"kg · 被动已生效")}</div>`;
 }
 function switchChar(id){
   if(!state || id===state.charId || !ROSTER.some(r=>r.id===id)) return;
@@ -1498,7 +1692,9 @@ function renderRoster(){
       // 故事模式开局面板：垂直切片暂只开放秦野，其余标「故事待扩」
       const locked = (gid==="rosterGrid" && startMode==="story" && r.id!=="qinye");
       const b=document.createElement("button"); b.className="rc"+(r.id===cur?" on":"")+(locked?" locked":""); b.dataset.id=r.id;
-      b.innerHTML=`<div class="nm" style="color:${r.color}">${r.name} <span style="font-size:10px;color:#8b958e">${r.age}</span>${locked?'<span class="lk">故事待扩</span>':''}</div><div class="rl">${r.role}</div><div class="ds">${r.desc}</div>`;
+      const kw=KW[r.id]||(r.desc.split("，")[0]||r.desc).replace(/。$/,"").slice(0,11);
+      const shortRole=r.role.replace("（十年前）","");
+      b.innerHTML=`<div class="nm" style="color:${r.color}">${r.name} <span style="font-size:10px;color:#8b958e">${r.age}</span>${locked?'<span class="lk">故事待扩</span>':''}</div><div class="rl">${shortRole}</div><div class="kw">${kw}</div><div class="ds">${r.desc}</div>`;
       b.addEventListener("click",()=>{
         if(locked) return;
         if(gid==="pauseRoster" && started && !dead) switchChar(r.id); else syncRosterOn(r.id);
@@ -1506,6 +1702,7 @@ function renderRoster(){
       g.appendChild(b);
     });
   });
+  renderCharDetail(cur);
 }
 
 // ===================== 更新循环 =====================
