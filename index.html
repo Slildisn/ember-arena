@@ -135,6 +135,7 @@
   .rc.locked{ opacity:.45; cursor:not-allowed; }
   .rc .lk{ float:right; font-size:8.5px; color:#8b958e; letter-spacing:1px; }
   .mode-btn.on{ border-color:var(--amber); color:var(--amber); background:rgba(217,169,79,.1); }
+  .sg{ color:var(--amber); }
   .rc .nm{ font-size:13px; font-weight:600; letter-spacing:1px; }
   .rc .rl{ font-size:10px; color:var(--amber); margin:2px 0 4px; }
   .rc .ds{ font-size:9.5px; line-height:1.5; color:#9eaaa2; }
@@ -403,6 +404,28 @@ const RESTORE = [
   { id:"radio",   kind:"radio",   label:"旧电台", x:6*TS,  y:11*TS },
   { id:"breaker", kind:"breaker", label:"旧电闸", x:35*TS, y:18*TS }
 ];
+// ===================== 故事模式：秦野线「十年之约」（垂直切片） =====================
+// 节拍与存档 storyStage 对齐：0=未开始（生存模式恒 0）；1=搜刮与旧电台；2=断桥撤离记录；
+// 3=撤离圈遗物+独白；4=电闸与巨怪苏醒；5=带档案撤离；6=已撤离（结算）；7=已结算。
+const RELICS = [
+  { id:"relic_tape",  label:"录音带",     x:8*TS+22,  y:12*TS+52, hint:"台阶下压着一段录音带——十年前林晚断信号前的最后通话。" },
+  { id:"relic_photo", label:"小队合影",   x:34*TS+22, y:14*TS+22, hint:"锈蚀撤离圈中央，压着一张泛黄的合影：桥上五个人。" },
+  { id:"relic_watch", label:"老陈的怀表", x:30*TS+22, y:13*TS+52, hint:"商场门前的碎砖里，一块停在撤离日早晨的怀表。" },
+  { id:"relic_rifle", label:"秦野的旧步枪", x:39*TS+22, y:9*TS+22, hint:"断桥废墟上，那把他保养了十年的枪。" }
+];
+const STORY_GOAL = {
+  1: "搜刮容器 ×2，恢复旧电台（地下铁入口旁）",
+  2: "抵达断桥旧址，查看撤离记录",
+  3: "在锈蚀撤离圈拾取遗物「小队合影」",
+  4: "恢复旧电闸（商场门前），甩掉苏醒的巨怪",
+  5: "回到锈蚀撤离圈，发起撤离"
+};
+const STORY_MONOLOGUE = {
+  2: "旧电台接上了，杂音里全是十年的灰。秦野，你听——这段频点还是你当年守夜用的。有些东西坏不掉，只是没人叫醒它。",
+  3: "你站上断桥了。撤离记录还在：最后一班车，五个人，一个都没少。十年前的灯是你关的，今天你把它点亮，我这边看得清清楚楚。",
+  4: "合影收好，别淋着。配电箱就在商场门口，合上电闸——桥底那家伙会醒。记住：别跑直线，关手电，蹲着走。我在频率上等你。",
+  5: "它回头了……好样的，还是当年的走位。带着档案回撤离圈，读条开始后别停。十年之约，就差最后一步了。"
+};
 // 重装巨怪：区域 Boss。本作没有武器系统，所以它是「不可击杀的猎手」——
 // 旧电闸合上后从断桥废墟站起，只能靠掩体、蹲走、关手电甩掉，硬顶只会把命丢在这条街上。
 const BOSS = {
@@ -432,7 +455,7 @@ function freshState(charId, mode){
   mode = (mode==="story") ? "story" : "survival";
   return {
     version:2, ts:Date.now(), checksum:"", seed:20261220, charId,
-    mode, characterId:charId, storyStage:0, clues:[], storyFlags:{},
+    mode, characterId:charId, storyStage:(mode==="story"?1:0), clues:[], storyFlags:{},
     visited:["死寂街区"], baseSupplies:0, safeUses:2,
     player:{ x:0,y:0, hp:100, hunger:100, thirst:100, fatigue:0, pain:0,
       inv:[null,null,null,null], flash:false, battery:100, crouch:false, run:false, dir:0 },
@@ -518,6 +541,7 @@ function buildMap(){
   decor.push({ kind:"mall",  x:LANDMARKS[2].x, y:LANDMARKS[2].y, label:"废弃商场" });
   decor.push({ kind:"sign",  x:23*TS, y:12*TS, label:"旧路牌" });
   RESTORE.forEach(o=>decor.push({ ...o, restore:true, restored:state.restored.includes(o.id) }));
+  if(state.mode==="story") RELICS.forEach(o=>decor.push({ ...o, relic:true, taken:state.clues.includes(o.id) }));
   // 十年植被 / 积水 / 弹痕（种子固定）
   for(let i=0;i<90;i++){
     const x=ri(0,MW-1), y=ri(0,MH-1);
@@ -679,6 +703,7 @@ function nearestInteractive(){
   doors.forEach(o=>{ const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"door",o};} });
   barricades.forEach(o=>{ const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"push",o};} });
   decor.forEach(o=>{ if(!o.restore||o.restored) return; const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"restore",o};} });
+  decor.forEach(o=>{ if(!o.relic||o.taken) return; const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"relic",o};} });
   // 安全屋休整仅在附近没有更近的实体目标时出现，避免抢占拾取/搜刮
   const sd = dist(p.x,p.y,safehouse.x,safehouse.y);
   if(sd<bd && !best){ bd=sd; best={type:"safe",o:safehouse}; }
@@ -693,6 +718,7 @@ function startInteract(){
   if(t.type==="door" && !t.o.open) dur *= (m.breach||1);
   if(t.type==="push") dur *= (m.barricade||1);
   if(t.type==="restore") dur = 1.8*(m.repair||m.hack||1);   // 陆鸣/小凯更快
+  if(t.type==="relic") dur = 1.0;
   act = { ...t, t:0, dur };
   sfx("拾取");                       // 明确按键反馈：读条已开始
   updateInteractHint();
@@ -740,6 +766,11 @@ function finishInteract(){
     noise(p.x,p.y,110,"通电");
     radio(`<b>林晚：</b>${o.label}接上了，据点这边收到信号。已恢复 ${state.restored.length}/${RESTORE.length} 处，还缺药和电。`);
     if(o.id==="breaker") tryWakeBoss();   // 只登记"条件满足"，真正唤醒要过章节后段闸门
+  } else if(a.type==="relic"){
+    const o=a.o; o.taken=true;
+    if(!state.clues.includes(o.id)) state.clues.push(o.id);
+    noise(p.x,p.y,45,"拾取");
+    radio(`<b>林晚：</b>${o.label}收到了。${o.hint}`);
   } else if(a.type==="safe"){
     if(safehouse.uses<=0){ radio("<b>林晚：</b>这处安全屋已经用尽，别再折返了。"); return; }
     safehouse.uses--; state.safeUses=safehouse.uses;
@@ -772,6 +803,32 @@ function renderBag(){
     d.addEventListener("touchstart", e=>{ e.preventDefault(); useSlot(i); }, {passive:false});
     bag.appendChild(d);
   }
+}
+
+// ===================== 故事引擎：节点推进 / 林晚独白 =====================
+let storyCheckT = 0;
+function storyActive(){ return !!(state && state.mode==="story" && !dead); }
+function storyGoalText(){
+  return STORY_GOAL[state.storyStage] || (state.storyStage>=6 ? "已撤离 · 查看结算" : "");
+}
+function checkStory(dt){
+  if(!storyActive()) return;
+  storyCheckT += dt||0.016;
+  if(storyCheckT < 0.5) return;   // 节流：每 0.5s 判定一次
+  storyCheckT = 0;
+  const p=state.player, st=state.storyStage;
+  if(st===1 && state.looted.length>=2 && state.restored.includes("radio")) advanceStory(2);
+  else if(st===2 && state.visited.includes("断桥旧址")) advanceStory(3);
+  else if(st===3 && state.clues.includes("relic_photo")) advanceStory(4);
+  else if(st===4 && boss && boss.state!=="hunt" && boss.state!=="charge"
+          && dist(boss.x,boss.y,p.x,p.y)>BOSS.sight*0.8) advanceStory(5);
+}
+function advanceStory(n){
+  state.storyStage=n;
+  saveLocal();
+  const m=STORY_MONOLOGUE[n];
+  if(m) { radio(`<b>林晚（独白）：</b>${m}`); radioT=11; }
+  updateInteractHint();
 }
 
 // ===================== 存档 =====================
@@ -1012,7 +1069,7 @@ function updateInteractHint(){
     const pct=clamp(Math.floor(act.t/act.dur*100),0,100);
     const doing = act.type==="pick"?`拾取 ${ITEMS[act.o.item].nm}` : act.type==="loot"?"搜刮容器"
       : act.type==="door"?"开关门" : act.type==="push"?"推开路障"
-      : act.type==="restore"?`恢复${act.o.label}` : "安全屋休整";
+      : act.type==="restore"?`恢复${act.o.label}` : act.type==="relic"?`拾取遗物 ${act.o.label}` : "安全屋休整";
     e.textContent=`⏳ 正在${doing} · ${pct}%（读条完成后自动结算）`;
     e.classList.add("on","busy"); e.style.setProperty("--p",pct+"%");
     bi.classList.add("ready");
@@ -1024,16 +1081,16 @@ function updateInteractHint(){
     if(lastHintTx!=="交互"){ bi.querySelector(".tx").textContent="交互"; lastHintTx="交互"; } return; }
   const label = t.type==="loot" ? "搜刮容器" : t.type==="pick" ? `拾取 ${ITEMS[t.o.item].nm}`
     : t.type==="door" ? (t.o.open?"关门":"开门") : t.type==="push" ? "推开路障"
-    : t.type==="restore" ? `恢复${t.o.label}` : `安全屋休整（剩 ${safehouse.uses} 次）`;
+    : t.type==="restore" ? `恢复${t.o.label}` : t.type==="relic" ? `遗物 · ${t.o.label}` : `安全屋休整（剩 ${safehouse.uses} 次）`;
   // 动作词跟随当前目标：以前一律写“点此拾取”，休整/开门/推路障时文案是错的
   const actWord = t.type==="pick" ? "点此拾取" : t.type==="loot" ? "点此搜刮"
     : t.type==="door" ? (t.o.open?"点此关门":"点此开门") : t.type==="push" ? "点此推开"
-    : t.type==="restore" ? "点此恢复" : "点此休整";
+    : t.type==="restore" ? "点此恢复" : t.type==="relic" ? "点此拾取" : "点此休整";
   e.textContent=`▸ ${label}（${actWord} / 右下交互键）`; e.classList.add("on");
   bi.classList.add("ready");
   const tx = t.type==="loot"?"搜刮" : t.type==="pick"?"拾取"
     : t.type==="door"?(t.o.open?"关门":"开门") : t.type==="push"?"推开"
-    : t.type==="restore"?"恢复" : "休整";
+    : t.type==="restore"?"恢复" : t.type==="relic"?"拾取" : "休整";
   if(tx!==lastHintTx){ bi.querySelector(".tx").textContent=tx; lastHintTx=tx; }
 }
 function updateZombies(dt){
@@ -2377,7 +2434,7 @@ function updateHUD(){
   $("info").innerHTML=`第 <b>${Math.floor(gameTime/60)+1}</b> 日 · <b>${String(Math.floor(gameTime%60)).padStart(2,"0")}</b>s<br>
     负重 <b>${w.toFixed(1)}</b>/${cap.toFixed(1)} · 电量 <b>${Math.round(p.battery)}%</b><br>
     <span class="nz">发声 ${emit}m${(p.flash&&p.battery>0)?"（含手电）":""}</span> · 环境杂声 ${Math.round(envNz)}m · 尸群 ${zombies.filter(z=>z.state==="chase").length} 追击<br>
-    回访 <b>${near.label}</b> · 电台/电闸 <b>${(state.restored||[]).length}/${RESTORE.length}</b>`;
+    回访 <b>${near.label}</b> · 电台/电闸 <b>${(state.restored||[]).length}/${RESTORE.length}</b>${state.mode==="story"&&storyGoalText()?`<br><span class="sg">▸ 目标：${storyGoalText()}</span>`:""}`;
   if(act){ $("prog").style.display="block"; $("prog").firstElementChild.style.width=clamp(act.t/act.dur*100,0,100)+"%"; }
   else $("prog").style.display="none";
   // 巨怪警示条：只给状态与距离，不给血条——它本来就不是能打死的东西
@@ -2405,6 +2462,7 @@ function loop(ts){
     if(act && act.t>=act.dur) finishInteract();
     updateZombies(dt);
     updateBoss(dt);
+    checkStory(dt);
     if(radioT>0){ radioT-=dt; if(radioT<=0) $("radio").classList.remove("on"); }
   }
   if(state){ draw(); updateHUD(); }
@@ -2532,6 +2590,7 @@ window.__EMBER_TEST__ = {
   get boss(){ return boss; }, get shake(){ return shake; }, BOSS, spawnBoss, wakeBoss, updateBoss,
   setPaused, tryWakeBoss, bossGateOpen, bossDevOpen, switchChar,
   get startMode(){ return startMode; }, setStartMode, saveKey,
+  RELICS, STORY_GOAL, STORY_MONOLOGUE, checkStory, advanceStory,
   get flashPoly(){ return flashPoly; }, get envNz(){ return envNzS; },
   get decor(){ return decor||[]; },
   get emit(){ return emitRadius(); }, NOISE_LEVEL,
