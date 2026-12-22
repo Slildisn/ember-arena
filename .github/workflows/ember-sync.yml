@@ -1,0 +1,41 @@
+name: ember-sync
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull build package
+        env:
+          ZIP_URL: https://aka.doubaocdn.com/s/NmCiMUQHEu
+        run: |
+          curl -fL --retry 3 -o /tmp/build.zip "$ZIP_URL"
+          unzip -o /tmp/build.zip -d .
+          ls -l index.html README.md manifest.webmanifest icon-192.png icon-512.png
+
+      - name: Verify and commit
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          assert 'pSave' in s and 'bSaveStart' in s and '.ab.mode-btn.on' in s, 'bundle looks stale'
+          print('bundle ok', len(s))
+          PY
+          git config user.name "ember-bot"
+          git config user.email "ember-bot@users.noreply.github.com"
+          git add index.html README.md manifest.webmanifest icon-192.png icon-512.png
+          if git diff --cached --quiet; then
+            echo "no changes"; exit 0
+          fi
+          git commit -m "feat: 首页存档管理弹窗 + 模式选中高亮 + 存档 v2 字段校验 + 短屏适配"
+          git push
