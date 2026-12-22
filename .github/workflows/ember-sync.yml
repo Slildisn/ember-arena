@@ -16,7 +16,7 @@ jobs:
 
       - name: Pull build package
         env:
-          ZIP_URL: https://aka.doubaocdn.com/s/xuU8CZcb3U
+          ZIP_URL: https://aka.doubaocdn.com/s/iU5teNNORo
         run: |
           curl -fL --retry 3 -o /tmp/build.zip "$ZIP_URL"
           unzip -o /tmp/build.zip -d .
@@ -29,6 +29,7 @@ jobs:
           s = pathlib.Path('index.html').read_text(encoding='utf-8')
           assert 'pSave' in s and 'bSaveStart' in s and '.ab.mode-btn.on' in s, 'bundle looks stale'
           assert '#pPause .card h1{ font-size:15px' in s, 'pause compact fix missing'
+          assert 'if(!t){ e.textContent=""; e.className="";' in s, 'empty toast fix missing'
           print('bundle ok', len(s))
           PY
           git config user.name "ember-bot"
@@ -37,5 +38,5 @@ jobs:
           if git diff --cached --quiet; then
             echo "no changes"; exit 0
           fi
-          git commit -m "fix: 暂停面板矮屏不再溢出（640x320/740x360 一屏）"
+          git commit -m "fix: 暂停面板矮屏一屏 + 去空提示框"
           git push
