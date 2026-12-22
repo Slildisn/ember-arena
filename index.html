@@ -571,7 +571,7 @@ function freshState(charId, mode){
   return {
     version:2, ts:Date.now(), checksum:"", seed:20261220, charId,
     mode, characterId:charId, storyStage:(mode==="story"?1:0), clues:[], storyFlags:{},
-    visited:["死寂街区"], baseSupplies:0, safeUses:2,
+    sceneId:"street", visited:[], baseSupplies:0, safeUses:2,
     player:{ x:0,y:0, hp:100, hunger:100, thirst:100, fatigue:0, pain:0,
       inv:[null,null,null,null], flash:false, battery:100, crouch:false, run:false, dir:0 },
     looted:[], doors:[], barricades:[], dropped:[], restored:[], bossAwake:false
@@ -613,18 +613,103 @@ function addContainer(tx,ty,kind){ containers.push({ tx,ty,x:tx*TS+TS/2,y:ty*TS+
 function addDoor(tx,ty){ doors.push({ tx,ty,x:tx*TS+TS/2,y:ty*TS+TS/2,open:false }); }
 function addBarricade(tx,ty){ barricades.push({ tx,ty,x:tx*TS+TS/2,y:ty*TS+TS/2,hp:3 }); }
 
+// ===================== 场景表（参数化地图） =====================
+// 每张场景独立：种子盐 / 布局 / 环境杂声倍率 / 刷新点 / 灯位 / 通道 / 出生点
+// 布局只画“静态地皮+物件”，门/路障/搜刮/掉落状态与丧尸刷新由 buildMap 统一处理
+const SCENES = {
+  street: {
+    id:"street", name:"旧城区通用街区", tag:"通用街区",
+    hint:"街道两侧是公寓和便利店，中间的沥青路还留着弹痕。",
+    seed:0, ambient:1.00, props:true,
+    entry:{ x:2, y:14 },
+    safe:[1,13,6,17], safeAt:{x:3.5,y:15},
+    lamps:[[13,12],[30,16],[7,18]],
+    gates:[{ x:8, y:12, to:"subway", label:"通往地下铁的楼梯", hint:"楼梯口往下是黑的，踩稳。" },
+           { x:21, y:15, to:"mall",   label:"进废弃商场的侧门", hint:"侧门后面是货架，别碰倒。" },
+           { x:38, y:13, to:"bridge", label:"通往断桥的引道", hint:"引道尽头是断桥，风很大。" }],
+    zombies:[[2,6,"walker"],[30,8,"walker"],[38,16,"walker"],[12,20,"walker"],[24,5,"quiet"],
+             [35,24,"walker"],[18,12,"walker"],[8,22,"walker"],[28,16,"pouncer"],[40,18,"walker"],
+             [16,3,"walker"],[33,23,"walker"],[6,9,"walker"],[36,4,"quiet"]]
+  },
+  subway: {
+    id:"subway", name:"地下铁入口", tag:"地下 · 回声",
+    hint:"站台只到胸口高，回声把每一声脚步放大给它们听。",
+    seed:101, ambient:1.35, props:false,      // 回声惩罚：噪音传播 +35%
+    entry:{ x:40, y:12 },
+    safe:[3,16,6,18], safeAt:{x:4.5,y:17},
+    lamps:[[12,10],[30,10]],
+    gates:[{ x:41, y:12, to:"street", label:"通往街面的台阶", hint:"台阶尽头有风，往上是旧城区。" }],
+    zombies:[[14,12,"walker"],[18,11,"walker"],[21,13,"quiet"],[25,12,"walker"],[28,14,"pouncer"],
+             [31,11,"walker"],[34,13,"walker"],[37,12,"walker"],[23,12,"walker"],[16,14,"walker"]]
+  },
+  mall: {
+    id:"mall", name:"废弃商场", tag:"室内 · 货架迷宫",
+    hint:"货架迷宫挡视线，碰倒一排就是一次全楼警报。",
+    seed:202, ambient:1.20, props:false,
+    entry:{ x:39, y:13 },
+    safe:[3,21,6,23], safeAt:{x:4.5,y:22},
+    lamps:[[10,13],[30,13],[22,6],[22,20]],
+    gates:[{ x:41, y:13, to:"street", label:"商场后门" }],
+    zombies:[[8,7,"walker"],[14,8,"walker"],[30,7,"quiet"],[36,8,"walker"],[8,20,"walker"],
+             [14,21,"pouncer"],[30,20,"walker"],[36,21,"walker"],[22,5,"walker"],[22,23,"pouncer"],
+             [12,13,"walker"],[18,14,"walker"],[26,13,"quiet"],[33,14,"walker"],[40,10,"walker"],[40,7,"walker"]]
+  },
+  bridge: {
+    id:"bridge", name:"断桥旧址", tag:"桥面 · 线性推进",
+    hint:"桥面只有一条路，往前就是撤离圈；退不了，只能推过去。",
+    seed:303, ambient:1.30, props:true,
+    entry:{ x:4, y:13 },
+    safe:[2,12,5,14], safeAt:{x:3.5,y:13},
+    lamps:[[8,12],[20,12],[32,12],[38,12]],
+    gates:[{ x:2, y:13, to:"street", label:"退回旧城区" }],
+    zombies:[[10,13,"walker"],[12,14,"pouncer"],[17,11,"walker"],[17,15,"walker"],[21,13,"quiet"],
+             [25,12,"walker"],[25,15,"walker"],[29,14,"walker"],[32,11,"walker"],[32,16,"walker"],
+             [36,13,"pouncer"],[38,12,"walker"],[38,15,"quiet"],[40,13,"walker"]]
+  }
+};
+function sceneNow(){ return SCENES[state && state.sceneId] || SCENES.street; }
+function sceneNoiseMul(){ const sc=sceneNow(); return sc && sc.ambient || 1; }
+
 function buildMap(){
-  srand(state.seed);
+  const sc = SCENES[state.sceneId] || SCENES.street;
+  srand(state.seed + (sc.seed||0));
   if(!Array.isArray(state.restored)) state.restored=[];   // 兼容旧 v1 存档
+  if(!Array.isArray(state.visited)) state.visited=[];
+  if(!SCENES[state.sceneId]) state.sceneId = sc.id;        // 旧档/坏档兜底
   boss=null; shake=0; bossArm=0;                          // 换图/读档：巨怪由存档状态重新唤醒
   // 白骁等职业的额外轻物资位：存档载入后也要补齐
   const slots = 4 + (mods().slots||0);
   while(state.player.inv.length < slots) state.player.inv.push(null);
   tiles = new Uint8Array(MW*MH);
   containers=[]; doors=[]; barricades=[]; decor=[]; zombies=[]; noises=[]; drops=[];
-  // 地面：街道纵贯中部（y=12..16），其余为破败地面
   fill(0,0,MW-1,MH-1,T.FLOOR);
-  fill(0,12,MW-1,16,T.ROAD);
+  if(sc.id==="subway") paintSubway(sc);
+  else if(sc.id==="mall") paintMall(sc);
+  else if(sc.id==="bridge") paintBridge(sc);
+  else paintStreet(sc);
+  // 回访清单：当前场景记一笔（存档 v2 的 visited 现在就是“已回访场景名”）
+  if(!state.visited.includes(sc.name)) state.visited.push(sc.name);
+  // 存档里的门/路障/搜刮/掉落
+  applySceneSave();
+  // 丧尸刷新：由场景配置给点（类型也写死，别让同一张图感觉一样）
+  (sc.zombies||[]).forEach(([x,y,t])=>zombies.push(makeZombie(x*TS+TS/2, y*TS+TS/2, t||"walker")));
+  // 脏污、血迹、杂物、首屏细节
+  decorateGround(sc);
+  // 灯（暖光池来源，不占逻辑）
+  (sc.lamps||[]).forEach(([x,y])=>decor.push({ kind:"lamp", x:x*TS, y:y*TS, label:"路灯" }));
+  // 场景通道（走进读条 = 换图）
+  (sc.gates||[]).forEach(g=>decor.push({ kind:"gate", x:g.x*TS+TS/2, y:g.y*TS+TS/2, to:g.to, label:g.label, hint:g.hint }));
+  refreshSolid();
+  camIso.init=false;          // 换图/读档：相机直接就位，不做飞入
+  ensureSprites();            // 精灵 2× 预渲染（首次约 100 张，后续命中缓存）
+  bakeGround();               // 静态地面层烘焙（脏污/裂缝/血迹/墙脚阴影都在里面）
+  collectLamps();
+  if(state && state.bossAwake && (sc.id==="street"||sc.id==="bridge")) spawnBoss(true);   // 巨怪在街区/断桥巡荡，室内不刷
+}
+
+// ---------- 场景：旧城区通用街区（原单图布局，验证过的部分原样保留） ----------
+function paintStreet(sc){
+  fill(0,12,MW-1,16,T.ROAD);                            // 街道纵贯中部（y=12..16）
   // 上方：公寓楼外壳（x=3..20, y=1..10），内部隔墙与门口
   for(let x=3;x<=20;x++){ setTile(x,1,T.WALL); setTile(x,10,T.WALL); }
   for(let y=1;y<=10;y++){ setTile(3,y,T.WALL); setTile(20,y,T.WALL); }
@@ -632,7 +717,6 @@ function buildMap(){
   setTile(11,5,T.FLOOR); addDoor(11,5);                  // 房间连通门
   setTile(20,7,T.FLOOR); addDoor(20,7);                  // 公寓东门
   setTile(9,10,T.FLOOR); addDoor(9,10);                  // 公寓南门（临街）
-  // 公寓内容器
   [[5,3,"cabinet"],[7,8,"cabinet"],[14,3,"cabinet"],[17,7,"fridge"],[5,7,"cabinet"],[17,3,"cabinet"]]
     .forEach(([x,y,k])=>addContainer(x,y,k));
   [[6,5],[15,6],[8,4],[16,8]].forEach(([x,y])=>addBarricade(x,y));
@@ -642,80 +726,170 @@ function buildMap(){
   setTile(31,19,T.FLOOR); addDoor(31,19);                 // 便利店北门（临街）
   [[26,21],[28,21],[30,21],[32,21],[34,21],[36,21],
    [26,24],[28,24],[30,24],[32,24],[34,24],[36,24]].forEach(([x,y])=>addContainer(x,y,"shelf"));
-  // 街角杂货（左侧）
   [[2,20],[3,22],[5,24]].forEach(([x,y])=>addContainer(x,y,"crate"));
-  // 左侧旧安全屋（x=1..6, y=13..17 的一片安全地垫）
-  fill(1,13,6,17,T.SAFE);
-  safehouse = { x:3.5*TS, y:15*TS, uses:state.safeUses };
-  // 右侧前作遗迹：断桥旧址 / 撤离圈 / 直升机残骸
+  // 左侧旧安全屋
+  fill(sc.safe[0],sc.safe[1],sc.safe[2],sc.safe[3],T.SAFE);
+  safehouse = { x:sc.safeAt.x*TS, y:sc.safeAt.y*TS, uses:state.safeUses };
+  // 右侧前作遗迹：撤离圈 / 直升机残骸 / 接应船
   fill(37,6,41,11,T.RUBBLE);
   decor.push({ kind:"ring", x:34*TS, y:14*TS, r:64, label:"锈蚀撤离圈" });
   decor.push({ kind:"wreck", x:40*TS, y:3*TS, label:"直升机残骸" });
   decor.push({ kind:"boat",  x:42*TS, y:16*TS, label:"接应船残骸" });
-  decor.push({ kind:"subway",x:LANDMARKS[1].x, y:LANDMARKS[1].y, label:"地下铁入口" });
-  decor.push({ kind:"mall",  x:LANDMARKS[2].x, y:LANDMARKS[2].y, label:"废弃商场" });
   decor.push({ kind:"sign",  x:23*TS, y:12*TS, label:"旧路牌" });
   RESTORE.forEach(o=>decor.push({ ...o, restore:true, restored:state.restored.includes(o.id) }));
   if(state.mode==="story") RELICS.forEach(o=>decor.push({ ...o, relic:true, taken:state.clues.includes(o.id) }));
-  // 十年植被 / 积水 / 弹痕（种子固定）
-  for(let i=0;i<90;i++){
-    const x=ri(0,MW-1), y=ri(0,MH-1);
-    if(tiles[y*MW+x]!==T.FLOOR && tiles[y*MW+x]!==T.ROAD) continue;
-    if(containers.some(c=>c.tx===x&&c.ty===y)||doors.some(d=>d.tx===x&&d.ty===y)) continue;
-    setTile(x,y, rnd()<0.55 ? T.WEED : T.WATER);
-  }
-  for(let i=0;i<24;i++) decor.push({ kind:"bullet", x:ri(0,MW)*TS+rnd()*TS, y:ri(0,MH)*TS+rnd()*TS });
   // 街道路障（可推）
   [[14,14],[27,15],[33,13],[19,16]].forEach(([x,y])=>addBarricade(x,y));
-  // 应用存档中的门/路障/搜刮状态
+}
+
+// ---------- 场景：地下铁入口（长条隧道 + 站台，窄、黑、回声） ----------
+function paintSubway(sc){
+  // 外围：顶部塌方、底部实体、左右外墙
+  fill(0,0,MW-1,2,T.RUBBLE);
+  fill(0,24,MW-1,MH-1,T.WALL);
+  fill(0,0,1,MH-1,T.WALL); fill(42,0,43,MH-1,T.WALL);
+  // 售票厅（x=2..9, y=8..18），东侧两个开口通向隧道
+  for(let x=2;x<=9;x++){ setTile(x,8,T.WALL); setTile(x,18,T.WALL); }
+  for(let y=8;y<=18;y++){ setTile(2,y,T.WALL); setTile(9,y,T.WALL); }
+  setTile(9,11,T.FLOOR); setTile(9,12,T.FLOOR);
+  // 隧道主通道 y=11..14（4 格宽，够两人错身但很挤）
+  fill(10,11,41,14,T.FLOOR);
+  // 站台 y=15..17（抬高的候车带），月台边缘 y=18 用碎砖当护栏，留两个缺口
+  fill(12,15,36,17,T.FLOOR);
+  for(let x=12;x<=36;x++) setTile(x,18,T.RUBBLE);
+  [18,30].forEach(x=>{ setTile(x,18,T.FLOOR); });        // 可以翻下轨道的缺口（视觉，不推荐）
+  // 轨道床 y=19..21，泡在积水里
+  fill(6,19,40,21,T.WATER);
+  // 上方设备间 / 储物间（y=5..9），门朝隧道
+  for(let x=18;x<=25;x++){ setTile(x,5,T.WALL); setTile(x,9,T.WALL); }
+  for(let y=5;y<=9;y++){ setTile(18,y,T.WALL); setTile(25,y,T.WALL); }
+  setTile(21,9,T.FLOOR); addDoor(21,9);
+  for(let x=28;x<=35;x++){ setTile(x,5,T.WALL); setTile(x,9,T.WALL); }
+  for(let y=5;y<=9;y++){ setTile(28,y,T.WALL); setTile(35,y,T.WALL); }
+  setTile(31,9,T.FLOOR); addDoor(31,9);
+  // 柱子：隧道里四根，逼仄感
+  [16,22,28,34].forEach(x=>setTile(x,12,T.WALL));
+  // 对象
+  [[3,10,"cabinet"],[5,10,"cabinet"],[7,14,"cabinet"],[4,16,"crate"]].forEach(([x,y,k])=>addContainer(x,y,k));
+  [[20,6,"crate"],[23,7,"cabinet"],[24,6,"shelf"]].forEach(([x,y,k])=>addContainer(x,y,k));
+  [[29,6,"shelf"],[30,7,"fridge"],[33,6,"crate"]].forEach(([x,y,k])=>addContainer(x,y,k));
+  // 隧道里被推倒的闸机/推车当路障
+  [[15,13],[26,11],[33,13]].forEach(([x,y])=>addBarricade(x,y));
+  // 安全地垫：售票厅角落
+  fill(sc.safe[0],sc.safe[1],sc.safe[2],sc.safe[3],T.SAFE);
+  safehouse = { x:sc.safeAt.x*TS, y:sc.safeAt.y*TS, uses:state.safeUses };
+  // 站牌 + 隧道深处的地铁标志（纯装饰）
+  decor.push({ kind:"subway", x:12*TS, y:10*TS, label:"地下铁站台" });
+  decor.push({ kind:"sign",   x:27*TS, y:15*TS, label:"线路牌" });
+}
+
+// ---------- 场景：废弃商场（十字走廊 + 四间货架迷宫） ----------
+function paintMall(sc){
+  for(let x=1;x<=42;x++){ setTile(x,2,T.WALL); setTile(x,25,T.WALL); }
+  for(let y=2;y<=25;y++){ setTile(1,y,T.WALL); setTile(42,y,T.WALL); }
+  fill(2,12,41,15,T.FLOOR);                 // 横向主走廊
+  fill(20,3,24,24,T.FLOOR);                 // 纵向中庭
+  const box=(x0,y0,x1,y1)=>{
+    for(let x=x0;x<=x1;x++){ setTile(x,y0,T.WALL); setTile(x,y1,T.WALL); }
+    for(let y=y0;y<=y1;y++){ setTile(x0,y,T.WALL); setTile(x1,y,T.WALL); }
+  };
+  box(2,3,19,11); box(25,3,41,11); box(2,16,19,24); box(25,16,41,24);
+  // 店铺门洞（朝走廊）
+  [[10,11],[15,11],[30,11],[36,11]].forEach(([x,y])=>{ setTile(x,y,T.FLOOR); addDoor(x,y); });
+  [[9,16],[15,16],[30,16],[36,16]].forEach(([x,y])=>{ setTile(x,y,T.FLOOR); addDoor(x,y); });
+  setTile(19,6,T.FLOOR); setTile(25,6,T.FLOOR);    // 店铺与中庭之间的侧门（无门扇）
+  setTile(19,21,T.FLOOR); setTile(25,21,T.FLOOR);
+  // 货架迷宫：两排长货架，故意挡视线
+  const aisle=(x0,x1,y1,y2)=>{ for(let x=x0;x<=x1;x++){ addContainer(x,y1,"shelf"); addContainer(x,y2,"shelf"); } };
+  aisle(4,17,6,9); aisle(27,39,6,9); aisle(4,17,19,22); aisle(27,39,19,22);
+  [[6,14,"cabinet"],[12,14,"crate"],[8,17,"cabinet"],[16,17,"fridge"],[28,14,"cabinet"],
+   [34,14,"crate"],[38,17,"shelf"],[22,4,"crate"],[22,22,"cabinet"],[10,13,"crate"],[31,13,"fridge"]]
+    .forEach(([x,y,k])=>addContainer(x,y,k));
+  // 倒下的货架/推车当路障，形成窄通道
+  [[20,13],[24,14],[12,12],[33,15],[22,9],[22,18]].forEach(([x,y])=>addBarricade(x,y));
+  fill(sc.safe[0],sc.safe[1],sc.safe[2],sc.safe[3],T.SAFE);
+  safehouse={ x:sc.safeAt.x*TS, y:sc.safeAt.y*TS, uses:state.safeUses };
+}
+
+// ---------- 场景：断桥旧址（桥面线性推进 + 路障节拍 + 撤离圈） ----------
+function paintBridge(sc){
+  for(let x=1;x<=42;x++){ setTile(x,9,T.WALL); setTile(x,17,T.WALL); }   // 两侧护栏
+  fill(0,0,43,8,T.WATER); fill(0,18,43,27,T.WATER);                    // 桥两侧是被淹的江面
+  fill(1,10,42,16,T.ROAD);                                             // 桥面
+  for(let y=10;y<=16;y++){ setTile(1,y,T.WALL); setTile(42,y,T.WALL); } // 桥头
+  setTile(1,13,T.FLOOR); setTile(42,13,T.FLOOR);                        // 两端门洞
+  // 桥面塌陷：几处 RUBBLE 逼着走位
+  fill(15,10,16,11,T.RUBBLE); fill(27,15,28,16,T.RUBBLE); fill(34,10,35,10,T.RUBBLE);
+  // 路障节拍：一道一道推过去，每道留单侧空隙
+  [[9,12],[9,14],[14,13],[14,15],[19,11],[19,12],[24,14],[24,16],[29,12],[29,13],[33,15],[33,16],
+   [37,12],[37,14]].forEach(([x,y])=>addBarricade(x,y));
+  // 桥面废弃车（挡视线也挡子弹）
+  decor.push({ kind:"car", x:11*TS, y:13*TS, rot:0.06, label:"废弃车" });
+  decor.push({ kind:"car", x:23*TS, y:12*TS, rot:-0.10, label:"废弃车" });
+  decor.push({ kind:"car", x:31*TS, y:15*TS, rot:0.15, label:"废弃车" });
+  // 东端撤离圈 + 西端检查站残骸
+  decor.push({ kind:"ring", x:40*TS, y:13*TS, r:64, label:"断桥撤离圈" });
+  decor.push({ kind:"boat", x:9*TS, y:21*TS, label:"搁浅的渡船" });
+  decor.push({ kind:"wreck", x:30*TS, y:5*TS, label:"桥下残骸" });
+  decor.push({ kind:"wreck", x:6*TS, y:10*TS, label:"检查站残骸" });
+  fill(sc.safe[0],sc.safe[1],sc.safe[2],sc.safe[3],T.SAFE);
+  safehouse={ x:sc.safeAt.x*TS, y:sc.safeAt.y*TS, uses:state.safeUses };
+  [[7,12,"cabinet"],[7,15,"crate"],[18,16,"crate"],[26,10,"cabinet"],[39,15,"crate"]]
+    .forEach(([x,y,k])=>addContainer(x,y,k));
+}
+
+function applySceneSave(){
   state.doors.forEach(d=>{ const o=doors.find(q=>q.tx===d.tx&&q.ty===d.ty); if(o) o.open=!!d.open; });
   state.barricades.forEach(b=>{ const o=barricades.find(q=>q.tx===b.tx&&q.ty===b.ty); if(o) o.hp=b.hp; });
-  for(let i=barricades.length-1;i>=0;i--){
-    const b=barricades[i]; if(b.hp<=0){ barricades.splice(i,1); }
-  }
+  for(let i=barricades.length-1;i>=0;i--){ const b=barricades[i]; if(b.hp<=0) barricades.splice(i,1); }
   state.looted.forEach(k=>{ const c=containers.find(q=>q.tx===k.tx&&q.ty===k.ty); if(c) c.looted=true; });
-  // 掉落物来自存档
   state.dropped.forEach(d=>drops.push({ x:d.x,y:d.y,item:d.item }));
-  // 丧尸：慢尸为主，静默者/扑跃者少量，避开出生点
-  const spawn = [{x:2,y:6},{x:30,y:8},{x:38,y:16},{x:12,y:20},{x:24,y:5},{x:35,y:24},
-                 {x:18,y:12},{x:8,y:22},{x:28,y:16},{x:40,y:18},{x:16,y:3},{x:33,y:23},
-                 {x:6,y:9},{x:36,y:4}];
-  spawn.forEach((s,i)=>{
-    const type = i%7===3 ? "quiet" : (i%9===5 ? "pouncer" : "walker");
-    zombies.push(makeZombie(s.x*TS+TS/2, s.y*TS+TS/2, type));
-  });
-  // 十年脏污：废弃车 / 血迹拖痕 / 杂物堆（种子固定，纯视觉，不参与碰撞）
+}
+
+function decorateGround(sc){
+  const sub = sc.id==="subway";
+  // 十年植被 / 积水（地下少杂草、多积水）
+  const n = sub ? 54 : 90;
+  for(let i=0;i<n;i++){
+    const x=ri(0,MW-1), y=ri(0,MH-1);
+    const t=tiles[y*MW+x];
+    if(t!==T.FLOOR && t!==T.ROAD) continue;
+    if(containers.some(c=>c.tx===x&&c.ty===y)||doors.some(d=>d.tx===x&&d.ty===y)) continue;
+    if(safehouse && Math.abs(x*TS-safehouse.x)<70 && Math.abs(y*TS-safehouse.y)<70) continue;
+    setTile(x,y, (sub ? rnd()<0.72 : rnd()<0.55) ? T.WATER : T.WEED);
+  }
+  if(!sub) for(let i=0;i<24;i++) decor.push({ kind:"bullet", x:ri(0,MW)*TS+rnd()*TS, y:ri(0,MH)*TS+rnd()*TS });
   const freeTile=(tx,ty)=>{
     const t=tiles[ty*MW+tx];
     return t!==T.WALL && t!==T.RUBBLE && t!==T.SAFE &&
       !containers.some(o=>o.tx===tx&&o.ty===ty) && !doors.some(o=>o.tx===tx&&o.ty===ty) &&
       !barricades.some(o=>o.tx===tx&&o.ty===ty);
   };
-  for(let i=0;i<9;i++){
-    const tx=ri(2,MW-3), ty=ri(2,MH-3);
-    if(freeTile(tx,ty)) decor.push({ kind:"car", x:tx*TS+TS/2, y:ty*TS+TS/2, rot:(rnd()-0.5)*0.7, label:"废弃车" });
+  if(sc.props){
+    for(let i=0;i<9;i++){ const tx=ri(2,MW-3), ty=ri(2,MH-3);
+      if(freeTile(tx,ty)) decor.push({ kind:"car", x:tx*TS+TS/2, y:ty*TS+TS/2, rot:(rnd()-0.5)*0.7, label:"废弃车" }); }
+    decor.push({ kind:"car", x:10*TS, y:14*TS, rot:0.12, label:"废弃车" });
+    decor.push({ kind:"blood", x:8*TS, y:15*TS, rot:0.4, label:"血迹" });
   }
-  for(let i=0;i<16;i++){
-    const tx=ri(1,MW-2), ty=ri(1,MH-2);
-    if(freeTile(tx,ty)) decor.push({ kind:"blood", x:tx*TS+rnd()*TS, y:ty*TS+rnd()*TS, rot:rnd()*Math.PI, label:"血迹" });
-  }
-  for(let i=0;i<24;i++){
-    const tx=ri(1,MW-2), ty=ri(1,MH-2);
-    if(freeTile(tx,ty)) decor.push({ kind:"debris", x:tx*TS+rnd()*TS, y:ty*TS+rnd()*TS, label:"杂物" });
-  }
-  // 首屏固定细节，保证开局就能看到去占位化效果
-  decor.push({ kind:"car", x:10*TS, y:14*TS, rot:0.12, label:"废弃车" });
-  decor.push({ kind:"blood", x:8*TS, y:15*TS, rot:0.4, label:"血迹" });
-  // 街灯：暖光池来源（照明在光照层里挖洞，不占逻辑）
-  decor.push({ kind:"lamp", x:13*TS, y:12*TS, label:"路灯" });
-  decor.push({ kind:"lamp", x:30*TS, y:16*TS, label:"路灯" });
-  decor.push({ kind:"lamp", x:7*TS,  y:18*TS, label:"路灯" });
-  refreshSolid();
-  camIso.init=false;          // 换图/读档：相机直接就位，不做飞入
-  ensureSprites();            // 精灵 2× 预渲染（首次约 100 张，后续命中缓存）
-  bakeGround();               // 静态地面层烘焙（脏污/裂缝/血迹/墙脚阴影都在里面）
-  collectLamps();
-  if(state && state.bossAwake) spawnBoss(true);   // 存档里巨怪已苏醒：读档后仍在断桥一带巡荡
+  for(let i=0;i<(sub?12:16);i++){ const tx=ri(1,MW-2), ty=ri(1,MH-2);
+    if(freeTile(tx,ty)) decor.push({ kind:"blood", x:tx*TS+rnd()*TS, y:ty*TS+rnd()*TS, rot:rnd()*Math.PI, label:"血迹" }); }
+  for(let i=0;i<(sub?26:24);i++){ const tx=ri(1,MW-2), ty=ri(1,MH-2);
+    if(freeTile(tx,ty)) decor.push({ kind:"debris", x:tx*TS+rnd()*TS, y:ty*TS+rnd()*TS, label:"杂物" }); }
+}
+
+// 换场景：改 sceneId → 重建地图 → 落到目标场景入口（存档立刻落盘）
+function switchScene(to, quiet){
+  const sc=SCENES[to]; if(!sc || sc.open===false) return false;
+  if(!state) return false;
+  state.sceneId=to;
+  buildMap();
+  const p=state.player;
+  p.x=sc.entry.x*TS+TS/2; p.y=sc.entry.y*TS+TS/2;
+  camIso.init=false;
+  saveLocal();
+  if(typeof refreshSaveMeta==="function") refreshSaveMeta();
+  if(!quiet) radio(`<b>林晚：</b>进入${sc.name}。${sc.hint||""}`);
+  return true;
 }
 function makeZombie(x,y,type){
   return { x,y, type, hp:type==="pouncer"?36:60, state:"wander", tx:x, ty:y,
@@ -795,9 +969,10 @@ function emitRadius(){
   const moving = !act && Math.hypot(stick.x,stick.y)>0.12;
   let r = moving ? (p.run?NOISE_LEVEL.run : p.crouch?NOISE_LEVEL.crouch : NOISE_LEVEL.walk) : 0;
   if(p.flash && p.battery>0) r = Math.max(r, NOISE_LEVEL.flash);
-  return Math.round(r*(m.noise||1));
+  return Math.round(r*(m.noise||1)*sceneNoiseMul());   // 显示的就是实际传出去的距离（含场景回声系数）
 }
 function noise(x,y,r,kind){
+  r = r * sceneNoiseMul();                 // 地下铁回声：同样的动作传得更远
   noises.push({ x,y,r,t:0.9,kind, own:PLAYER_NOISE.has(kind) });
   sfx(kind);
   zombies.forEach(z=>{
@@ -819,6 +994,7 @@ function nearestInteractive(){
   barricades.forEach(o=>{ const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"push",o};} });
   decor.forEach(o=>{ if(!o.restore||o.restored) return; const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"restore",o};} });
   decor.forEach(o=>{ if(!o.relic||o.taken) return; const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"relic",o};} });
+  decor.forEach(o=>{ if(o.kind!=="gate") return; const d=dist(p.x,p.y,o.x,o.y); if(d<bd){bd=d;best={type:"gate",o};} });
   if(state.mode==="story" && state.storyStage===5){
     const ring = decor.find(o=>o.kind==="ring");
     if(ring){ const d=dist(p.x,p.y,ring.x,ring.y); if(d<bd){bd=d;best={type:"escape",o:ring};} }
@@ -839,6 +1015,7 @@ function startInteract(){
   if(t.type==="restore") dur = 1.8*(m.repair||m.hack||1);   // 陆鸣/小凯更快
   if(t.type==="relic") dur = 1.0;
   if(t.type==="escape") dur = 3.0;
+  if(t.type==="gate") dur = 1.1;
   act = { ...t, t:0, dur };
   sfx("拾取");                       // 明确按键反馈：读条已开始
   updateInteractHint();
@@ -891,6 +1068,11 @@ function finishInteract(){
     if(!state.clues.includes(o.id)) state.clues.push(o.id);
     noise(p.x,p.y,45,"拾取");
     radio(`<b>林晚：</b>${o.label}收到了。${o.hint}`);
+  } else if(a.type==="gate"){
+    const to=a.o.to;
+    if(!SCENES[to] || SCENES[to].open===false){ radio("<b>林晚：</b>那边还没打通，先别过去。"); return; }
+    switchScene(to);
+    return;                       // 换图后不要再用旧场景的对象刷新
   } else if(a.type==="escape"){
     if(state.mode==="story" && state.storyStage===5){
       state.storyStage=6;
@@ -949,7 +1131,7 @@ function checkStory(dt){
     if(zombies.some(z=>z.state==="chase") || (boss && boss.state==="hunt" && dist(boss.x,boss.y,p.x,p.y)<BOSS.sight)) state.storyFlags.chased=true;
   }
   if(st===1 && state.looted.length>=2 && state.restored.includes("radio")) advanceStory(2);
-  else if(st===2 && state.visited.includes("断桥旧址")) advanceStory(3);
+  else if(st===2 && (()=>{ const r=decor.find(o=>o.kind==="ring"); return !!r && dist(p.x,p.y,r.x,r.y)<120; })()) advanceStory(3);
   else if(st===3 && state.clues.includes("relic_photo")) advanceStory(4);
   else if(st===4 && boss && boss.state!=="hunt" && boss.state!=="charge"
           && dist(boss.x,boss.y,p.x,p.y)>BOSS.sight*0.8) advanceStory(5);
@@ -992,6 +1174,8 @@ function normalizeSave(obj){
     if(obj.version===2){
       if(!obj.characterId) obj.characterId=obj.charId;
       if(obj.charId!==obj.characterId) obj.charId=obj.characterId;
+      if(!SCENES[obj.sceneId]) obj.sceneId="street";      // v2 早期档没有 sceneId
+      if(!Array.isArray(obj.visited)) obj.visited=[];
     }
     return obj;
   }
@@ -1003,6 +1187,8 @@ function normalizeSave(obj){
   if(!Number.isFinite(obj.storyStage)) obj.storyStage=0;
   if(!Array.isArray(obj.clues)) obj.clues=[];
   if(!obj.storyFlags || typeof obj.storyFlags!=="object" || Array.isArray(obj.storyFlags)) obj.storyFlags={};
+  obj.sceneId="street";                                   // v1 没有场景概念，一律回旧城区
+  if(!Array.isArray(obj.visited)) obj.visited=[];
   return obj;
 }
 function serialize(){
@@ -1038,6 +1224,8 @@ function validate(obj){
     if(!Number.isFinite(obj.storyStage)) return "故事进度结构损坏";
     if(!Array.isArray(obj.clues)) return "故事线索结构损坏";
     if(!obj.storyFlags || typeof obj.storyFlags!=="object" || Array.isArray(obj.storyFlags)) return "故事旗标结构损坏";
+    if(obj.sceneId!==undefined && !SCENES[obj.sceneId]) return "场景 id 未知（存档可能来自别的版本）";
+    if(obj.visited!==undefined && !Array.isArray(obj.visited)) return "回访清单结构损坏";
   }
   return null;
 }
@@ -1358,15 +1546,6 @@ function movePlayer(dt){
     if(rnd()<dt*0.7) noise(p.x,p.y,70*(m.noise||1),"手电");
   }
   if(p.hp<=0) die();
-  // 回访地点首次进入播报（visited 去重，存档已有字段）
-  for(const L of LANDMARKS){
-    if(state.visited.includes(L.label)) continue;
-    if(dist(p.x,p.y,L.x,L.y)<110){
-      state.visited.push(L.label);
-      radio(`<b>林晚：</b>到达${L.label}。${L.hint}`);
-      saveLocal();
-    }
-  }
   updateInteractHint();
 }
 let lastHintTx="";
@@ -1376,7 +1555,7 @@ function updateInteractHint(){
     const pct=clamp(Math.floor(act.t/act.dur*100),0,100);
     const doing = act.type==="pick"?`拾取 ${ITEMS[act.o.item].nm}` : act.type==="loot"?"搜刮容器"
       : act.type==="door"?"开关门" : act.type==="push"?"推开路障"
-      : act.type==="restore"?`恢复${act.o.label}` : act.type==="relic"?`拾取遗物 ${act.o.label}` : act.type==="escape"?"发起撤离" : "安全屋休整";
+      : act.type==="restore"?`恢复${act.o.label}` : act.type==="relic"?`拾取遗物 ${act.o.label}` : act.type==="gate"?`前往${SCENES[act.o.to]?SCENES[act.o.to].name:"通道"}` : act.type==="escape"?"发起撤离" : "安全屋休整";
     e.textContent=`⏳ 正在${doing} · ${pct}%（读条完成后自动结算）`;
     e.classList.add("on","busy"); e.style.setProperty("--p",pct+"%");
     bi.classList.add("ready");
@@ -1388,16 +1567,16 @@ function updateInteractHint(){
     if(lastHintTx!=="交互"){ bi.querySelector(".tx").textContent="交互"; lastHintTx="交互"; } return; }
   const label = t.type==="loot" ? "搜刮容器" : t.type==="pick" ? `拾取 ${ITEMS[t.o.item].nm}`
     : t.type==="door" ? (t.o.open?"关门":"开门") : t.type==="push" ? "推开路障"
-    : t.type==="restore" ? `恢复${t.o.label}` : t.type==="relic" ? `遗物 · ${t.o.label}` : t.type==="escape" ? "发起撤离（带档案回据点）" : `安全屋休整（剩 ${safehouse.uses} 次）`;
+    : t.type==="restore" ? `恢复${t.o.label}` : t.type==="relic" ? `遗物 · ${t.o.label}` : t.type==="gate" ? `${t.o.label}（前往 ${SCENES[t.o.to]?SCENES[t.o.to].name:"通道"}）` : t.type==="escape" ? "发起撤离（带档案回据点）" : `安全屋休整（剩 ${safehouse.uses} 次）`;
   // 动作词跟随当前目标：以前一律写“点此拾取”，休整/开门/推路障时文案是错的
   const actWord = t.type==="pick" ? "点此拾取" : t.type==="loot" ? "点此搜刮"
     : t.type==="door" ? (t.o.open?"点此关门":"点此开门") : t.type==="push" ? "点此推开"
-    : t.type==="restore" ? "点此恢复" : t.type==="relic" ? "点此拾取" : t.type==="escape" ? "点此撤离" : "点此休整";
+    : t.type==="restore" ? "点此恢复" : t.type==="relic" ? "点此拾取" : t.type==="gate" ? "点此进入" : t.type==="escape" ? "点此撤离" : "点此休整";
   e.textContent=`▸ ${label}（${actWord} / 右下交互键）`; e.classList.add("on");
   bi.classList.add("ready");
   const tx = t.type==="loot"?"搜刮" : t.type==="pick"?"拾取"
     : t.type==="door"?(t.o.open?"关门":"开门") : t.type==="push"?"推开"
-    : t.type==="restore"?"恢复" : t.type==="relic"?"拾取" : t.type==="escape"?"撤离" : "休整";
+    : t.type==="restore"?"恢复" : t.type==="relic"?"拾取" : t.type==="gate"?"进入" : t.type==="escape"?"撤离" : "休整";
   if(tx!==lastHintTx){ bi.querySelector(".tx").textContent=tx; lastHintTx=tx; }
 }
 function updateZombies(dt){
@@ -2320,6 +2499,13 @@ function paintDecor(kind, restored){
     g.fillStyle="rgba(110,170,180,.16)"; g.fillRect(cx-22,by-18,18,14); g.fillRect(cx+2,by-21,18,14);
     g.strokeStyle="rgba(217,169,79,.42)"; g.lineWidth=1.6;
     g.beginPath(); g.moveTo(cx-34,by-26); g.lineTo(cx,by-34); g.lineTo(cx+34,by-26); g.stroke();
+  } else if(kind==="gate"){                 // 楼梯口（换场景通道）
+    g.fillStyle="rgba(0,0,0,.45)"; g.beginPath(); g.ellipse(cx,by,18,6,0,0,Math.PI*2); g.fill();
+    g.fillStyle="#161a17";
+    g.beginPath(); g.moveTo(cx-18,by-6); g.lineTo(cx-12,by-17); g.lineTo(cx+12,by-17); g.lineTo(cx+18,by-6); g.closePath(); g.fill();
+    for(let i=0;i<4;i++){ g.fillStyle=`rgba(160,175,165,${0.22-i*0.045})`; g.fillRect(cx-13+i*1.6, by-8-i*2.6, 26-i*3.2, 1.8); }
+    g.strokeStyle="rgba(217,169,79,.5)"; g.lineWidth=1.6;
+    g.beginPath(); g.moveTo(cx-18,by-6); g.lineTo(cx-12,by-17); g.lineTo(cx+12,by-17); g.lineTo(cx+18,by-6); g.stroke();
   } else if(kind==="sign"){                 // 旧路牌
     g.fillStyle="rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(cx,by,8,3,0,0,Math.PI*2); g.fill();
     g.fillStyle="#4a4335"; g.fillRect(cx-2,by-30,4,30);
@@ -2362,7 +2548,7 @@ function ensureSprites(){
     SPR.wall=[paintWall(0),paintWall(1),paintWall(2)];
     SPR.car=paintCar(); SPR.barr=paintBarricade();
     ["shelf","fridge","cabinet","crate"].forEach(k=>SPR.box[k]=paintBox(k));
-    ["wreck","boat","subway","mall","sign","lamp","door"].forEach(k=>{ SPR.decor[k]=paintDecor(k,false); });
+    ["wreck","boat","subway","mall","sign","lamp","door","gate"].forEach(k=>{ SPR.decor[k]=paintDecor(k,false); });
     SPR.decor.radioOff=paintDecor("radio",false); SPR.decor.radioOn=paintDecor("radio",true);
     SPR.decor.breakerOff=paintDecor("breaker",false); SPR.decor.breakerOn=paintDecor("breaker",true);
   }
@@ -2737,11 +2923,11 @@ function updateHUD(){
   if(envNzS<0.6) envNzS=0;
   const envNz=Math.round(envNzS/5)*5;
   const emit=emitRadius();
-  const near = LANDMARKS.find(L=>L.label===state.visited[state.visited.length-1]) || LANDMARKS[0];
+  const scNow = sceneNow();
   $("info").innerHTML=`第 <b>${Math.floor(gameTime/60)+1}</b> 日 · <b>${String(Math.floor(gameTime%60)).padStart(2,"0")}</b>s<br>
     负重 <b>${w.toFixed(1)}</b>/${cap.toFixed(1)} · 电量 <b>${Math.round(p.battery)}%</b><br>
     <span class="nz">发声 ${emit}m${(p.flash&&p.battery>0)?"（含手电）":""}</span> · 环境杂声 ${Math.round(envNz)}m · 尸群 ${zombies.filter(z=>z.state==="chase").length} 追击<br>
-    回访 <b>${near.label}</b> · 电台/电闸 <b>${(state.restored||[]).length}/${RESTORE.length}</b>${state.mode==="story"&&storyGoalText()?`<br><span class="sg">▸ 目标：${storyGoalText()}</span>`:""}`;
+    场景 <b>${scNow.name}</b>${scNow.id==="street"?` · 电台/电闸 <b>${(state.restored||[]).length}/${RESTORE.length}</b>`:""} · 回访 <b>${(state.visited||[]).length}</b> 处${state.mode==="story"&&storyGoalText()?`<br><span class="sg">▸ 目标：${storyGoalText()}</span>`:""}`;
   if(act){ $("prog").style.display="block"; $("prog").firstElementChild.style.width=clamp(act.t/act.dur*100,0,100)+"%"; }
   else $("prog").style.display="none";
   // 巨怪警示条：只给状态与距离，不给血条——它本来就不是能打死的东西
@@ -2795,9 +2981,12 @@ function bindUI(){
       }
     }catch(_){}
     state = loaded ? state : freshState(id, startMode);
+    if(!loaded) state.sceneId = "street";
+    if(state.mode==="story") state.sceneId = "street";     // 秦野线在旧城区，故事对象都在 street
     srand(state.seed); buildMap();
-    state.player.x=loaded?state.player.x:3.5*TS;
-    state.player.y=loaded?state.player.y:15*TS;
+    const e0=sceneNow().entry;
+    state.player.x=loaded?state.player.x:e0.x*TS+TS/2;
+    state.player.y=loaded?state.player.y:e0.y*TS+TS/2;
     cam.x=state.player.x; cam.y=state.player.y;
     started=true; dead=false; paused=false; showPanel("");
     renderBag(); resize(); tryFullscreen();
@@ -2925,7 +3114,7 @@ window.__EMBER_TEST__ = {
   paintChar, paintZombie, CHAR_VIS, Z_VIS,
   get canvasSize(){ return [cv.width,cv.height]; },
   serialize, validate, importText, applySave, saveLocal, noise, startInteract, finishInteract,
-  normalizeSave, freshState,
+  normalizeSave, freshState, SCENES, sceneNow, switchScene, sceneNoiseMul, paintStreet, paintSubway,
   get mods(){ return mods(); }, get gameTime(){ return gameTime; },
   get act(){ return act; }, get stick(){ return stick; }, nearestInteractive, rectSolid,
   get hint(){ const e=$("interact"); return {text:e.textContent,on:e.classList.contains("on"),
