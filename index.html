@@ -801,6 +801,7 @@ function finishInteract(){
     radio(`<b>林晚：</b>在旧安全屋歇一会儿，疲劳清了，伤口不会自己好。剩余休整 ${safehouse.uses} 次。`);
   }
   refreshSolid(); saveLocal();
+  storyCheckT = 0; checkStory(0.5);   // 结算点立即推进故事节点，保证存档 stage 与 clues/restored 同帧自洽
   renderBag();            // 关键：拾取/搜刮结算后立即刷新背包格与物品名
   updateInteractHint();   // 结算后立刻刷新提示（不再残留旧目标文案）
 }
