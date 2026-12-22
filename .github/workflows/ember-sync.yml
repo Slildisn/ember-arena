@@ -17,7 +17,7 @@ jobs:
 
       - name: Pull build package
         env:
-          ZIP_URL: https://aka.doubaocdn.com/s/h3weXsvMxX
+          ZIP_URL: https://aka.doubaocdn.com/s/W3lW4vDLeq
         run: |
           curl -fL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/build.zip "$ZIP_URL"
           ls -l /tmp/build.zip
@@ -31,10 +31,10 @@ jobs:
           s = pathlib.Path('index.html').read_text(encoding='utf-8')
           print('bundle size', len(s))
           assert 'pSave' in s and 'bSaveStart' in s and '.ab.mode-btn.on' in s, 'bundle looks stale'
-          assert '#pPause .card h1{ font-size:15px' in s, 'pause compact fix missing'
           assert 'function anchorDownload' in s and 'navigator.canShare' in s, 'download fix missing'
           assert 'const SCENES = {' in s and 'function paintSubway' in s and 'function paintMall' in s and 'function paintBridge' in s, 'scene parameterization missing'
           assert 'function switchScene' in s and 'function sceneNoiseMul' in s, 'scene switch missing'
+          assert 'hp-left' in s and 'rotateMask' in s and 'function renderCharDetail' in s, 'landscape layout missing'
           print('bundle ok')
           PY
           git config user.name "ember-bot"
@@ -43,5 +43,5 @@ jobs:
           if git diff --cached --quiet; then
             echo "no changes"; exit 0
           fi
-          git commit -m "feat: 四场景参数化（街区/地下铁/商场/断桥）+ 场景 ID 存档 + 去除四地名误导"
+          git commit -m "feat: UI 全面横版化（首页三栏/暂停两栏/存档两栏/竖屏遮罩）"
           git push
